@@ -9702,6 +9702,29 @@ export class AppComponent implements OnInit {
   getAktifDosyaTurEtiketi() {
     return this.aktifSayfa === 'detay' ? davaTurEtiketi(this.getAktifDavaDosyasi()) : this.aktifSayfa === 'icraDetay' ? 'İcra Dosyası' : 'Arabuluculuk Dosyası';
   }
+  get dosyaBilgiBandi() {
+    if (!['detay', 'icraDetay', 'arabuluculukDetay'].includes(this.aktifSayfa) || !this.aktifDosya) return null;
+    const dosya = this.aktifDosya;
+    let numara: string;
+    if (this.aktifSayfa === 'arabuluculukDetay') {
+      numara = [
+        dosya.buroNo ? `Büro No: ${dosya.buroNo}` : '',
+        `Arabuluculuk No: ${dosya.arabuluculukNo || '-'}`
+      ].filter(Boolean).join(' / ');
+    } else {
+      const numaralar = (dosya.dosyaNumaralari || []).filter(num => num.no?.trim());
+      numara = numaralar.length
+        ? numaralar.map(num => `${num.tur}: ${num.no}`).join(' / ')
+        : `Dosya No: ${dosya.dosyaNo || '-'}`;
+    }
+    return {
+      numara,
+      kurumEtiketi: this.getAktifDosyaBirincilEtiket(),
+      kurum: this.getAktifDosyaBirincilDeger(),
+      konuEtiketi: this.getAktifDosyaIkincilEtiket(),
+      konu: this.getAktifDosyaIkincilDeger()
+    };
+  }
   getAktifDosyaReferansMetni() {
     const dosya = this.aktifDosya;
     if (!dosya) return 'Dosya bilgisi yok';
