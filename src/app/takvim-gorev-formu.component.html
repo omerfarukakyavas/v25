@@ -1,0 +1,72 @@
+<dialog #pencere aria-labelledby="takvim-gorev-basligi" (cancel)="iptalEt($event)">
+  <form (ngSubmit)="gonder()">
+    <header>
+      <div><p class="eyebrow">Takvime ekle</p><h2 id="takvim-gorev-basligi">Yeni görev / işlem</h2></div>
+      <button type="button" (click)="iptal.emit()" [disabled]="kaydediliyor">Kapat</button>
+    </header>
+    <div class="govde">
+      <p class="aciklama">Dosyanıza bağlı veya bağımsız bir görev ekleyin. Mevcut duruşma ve toplantı tarihleri değişmez.</p>
+      <fieldset [disabled]="kaydediliyor">
+        <legend class="sr-only">Görev bilgileri</legend>
+        <label>Görev / işlem başlığı <span>*</span>
+          <input name="baslik" [(ngModel)]="taslak.baslik" required autofocus placeholder="Örn: İstinaf başvurusunu hazırla">
+        </label>
+        <div class="alanlar">
+          <label>Tarih <span>*</span><input name="tarih" type="date" required [(ngModel)]="taslak.tarih"></label>
+          <label>Saat (isteğe bağlı)<input name="saat" type="time" [(ngModel)]="taslak.saat"></label>
+        </div>
+        <div class="alanlar">
+          <label>Öncelik
+            <select name="oncelik" [(ngModel)]="taslak.oncelik"><option>Normal</option><option>Önemli</option><option>Acil</option></select>
+          </label>
+          <label>Dosya bağlantısı
+            <select name="dosyaTuru" [(ngModel)]="taslak.dosyaTuru" (ngModelChange)="turDegisti()">
+              <option value="">Dosyadan bağımsız</option>
+              <option value="dava">Dava / Soruşturma</option>
+              <option value="icra">İcra</option>
+              <option value="arabuluculuk">Arabuluculuk</option>
+            </select>
+          </label>
+        </div>
+        @if (taslak.dosyaTuru) {
+          <div class="dosya-secimi">
+            <label>Dosya ara<input name="arama" type="search" [(ngModel)]="arama" placeholder="Dosya no, taraf, mahkeme veya büro"></label>
+            <label>İlgili dosya <span>*</span>
+              <select name="dosya" required [(ngModel)]="taslak.dosyaAnahtari">
+                <option value="">Dosya seçin</option>
+                @if (secilenDosya; as secili) {
+                  <option [value]="secili.anahtar">{{ secili.baslik }} | {{ secili.taraflar }}</option>
+                }
+                @for (dosya of filtreliDosyalar; track dosya.anahtar) {
+                  @if (dosya.anahtar !== taslak.dosyaAnahtari) {
+                    <option [value]="dosya.anahtar">{{ dosya.baslik }} | {{ dosya.taraflar }}</option>
+                  }
+                }
+              </select>
+            </label>
+            <p class="yardim" aria-live="polite">{{ filtreliDosyalar.length }} sonuç{{ filtreliDosyalar.length ? '' : ' · Aramanızı değiştirebilirsiniz.' }}</p>
+            @if (secilenDosya; as secili) { <p class="secili-dosya">Bağlı dosya: {{ secili.baslik }}<br>{{ secili.taraflar }}</p> }
+          </div>
+        }
+        <label>Not / işlem bilgisi<textarea name="aciklama" rows="3" [(ngModel)]="taslak.aciklama" placeholder="Yapılacak işin ayrıntıları..."></textarea></label>
+      </fieldset>
+      @if (gunKayitlari.length) {
+        <details class="gun-kayitlari">
+          <summary>Bu tarihteki mevcut kayıtlar ({{ gunKayitlari.length }})</summary>
+          @for (kayit of gunKayitlari; track kayit.id) {
+            <button type="button" [disabled]="kaydediliyor" (click)="kaydaGit.emit(kayit)">
+              <strong>{{ kayit.saat || (kayit.tarih.includes('T') ? kayit.tarih.slice(11, 16) : 'Tüm gün') }}</strong>
+              <span>{{ kayit.baslik }}</span>
+            </button>
+          }
+          <p class="yardim">Mevcut kayda giderseniz bu formdaki kaydedilmemiş bilgiler silinir.</p>
+        </details>
+      }
+      @if (formHatasi || hata) { <p class="hata" role="alert">{{ formHatasi || hata }}</p> }
+    </div>
+    <footer>
+      <button type="button" (click)="iptal.emit()" [disabled]="kaydediliyor">İptal</button>
+      <button type="submit" class="kaydet" [disabled]="kaydediliyor">{{ kaydediliyor ? 'Kaydediliyor...' : 'Takvime Ekle' }}</button>
+    </footer>
+  </form>
+</dialog>

@@ -335,6 +335,29 @@ textarea {
   background: #f8fbff;
 }
 
+.app-calendar-day,
+.app-calendar-week-day {
+  cursor: pointer;
+}
+
+.app-calendar-add-task {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #a8bfd8;
+  border-radius: 8px;
+  background: #edf4fb;
+  color: #173a67;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-calendar-day-heading:focus-visible,
+.app-calendar-week-heading:focus-visible,
+.app-calendar-add-task:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 .app-calendar-day--outside {
   background: #f3f6f9;
 }

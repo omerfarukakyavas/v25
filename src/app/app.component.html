@@ -383,7 +383,7 @@
                     <div>
                       <p class="app-calendar-eyebrow">{{ aktifTakvimGorunumu === 'ay' ? 'Aylık takvim' : 'Haftalık takvim' }}</p>
                       <h3 id="app-calendar-heading">{{ ajandaTakvimDonemBasligi }}</h3>
-                      <p>{{ aktifSayfa === 'dashboard' ? 'Bu dönemde' : 'Seçili filtrelerle bu dönemde' }} {{ ajandaTakvimDonemKayitSayisi }} kayıt görünüyor.</p>
+                      <p>{{ aktifSayfa === 'dashboard' ? 'Bu dönemde' : 'Seçili filtrelerle bu dönemde' }} {{ ajandaTakvimDonemKayitSayisi }} kayıt görünüyor. Görev eklemek için bir güne dokunun.</p>
                     </div>
                     <div class="app-calendar-legend" aria-label="Takvim renkleri">
                       <span><i class="app-calendar-event--hearing"></i>Duruşma</span>
@@ -408,8 +408,9 @@
                             [class.app-calendar-day--outside]="!gun.ayIciMi"
                             [class.app-calendar-day--today]="gun.bugunMu"
                             [class.app-calendar-day--selected]="gun.seciliMi"
+                            (click)="takvimGoreviAc(gun.tarih)"
                           >
-                            <button type="button" (click)="ajandaTakvimTarihSec(gun.tarih)" class="app-calendar-day-heading" [attr.aria-label]="formatTarih(gun.tarih) + ', ' + gun.kayitlar.length + ' kayıt'">
+                            <button type="button" (click)="$event.stopPropagation(); takvimGoreviAc(gun.tarih)" class="app-calendar-day-heading" [attr.aria-label]="formatTarih(gun.tarih) + ' için görev ekle, ' + gun.kayitlar.length + ' kayıt'" aria-haspopup="dialog">
                               <span>{{ gun.gun }}</span>
                               @if (gun.kayitlar.length) { <small>{{ gun.kayitlar.length }}</small> }
                             </button>
@@ -427,7 +428,7 @@
                                 </button>
                               }
                               @if (gun.kayitlar.length > gun.gorunenKayitlar.length) {
-                                <button type="button" (click)="ajandaTakvimTarihSec(gun.tarih)" class="app-calendar-more">+{{ gun.kayitlar.length - gun.gorunenKayitlar.length }} kayıt</button>
+                                <button type="button" (click)="$event.stopPropagation(); ajandaTakvimTarihSec(gun.tarih)" class="app-calendar-more">+{{ gun.kayitlar.length - gun.gorunenKayitlar.length }} kayıt</button>
                               }
                             </div>
                             <div class="app-calendar-mobile-dots" aria-hidden="true">
@@ -442,21 +443,21 @@
                   } @else {
                     <div class="app-calendar-week-grid">
                       @for (gun of ajandaHaftaTakvimGunleri; track gun.tarih; let gunIndex = $index) {
-                        <section class="app-calendar-week-day" [class.app-calendar-week-day--today]="gun.bugunMu" [class.app-calendar-week-day--selected]="gun.seciliMi">
-                          <button type="button" (click)="ajandaTakvimTarihSec(gun.tarih)" class="app-calendar-week-heading">
+                        <section class="app-calendar-week-day" [class.app-calendar-week-day--today]="gun.bugunMu" [class.app-calendar-week-day--selected]="gun.seciliMi" (click)="takvimGoreviAc(gun.tarih)">
+                          <button type="button" (click)="$event.stopPropagation(); takvimGoreviAc(gun.tarih)" class="app-calendar-week-heading" [attr.aria-label]="formatTarih(gun.tarih) + ' için görev ekle'" aria-haspopup="dialog">
                             <span>{{ ajandaHaftaGunEtiketleri[gunIndex] }} | {{ formatTarihAy(gun.tarih) }}</span>
                             <strong>{{ gun.gun }}</strong>
                             <small>{{ gun.kayitlar.length }} kayıt</small>
                           </button>
                           <div class="app-calendar-week-events">
                             @for (kayit of gun.kayitlar; track kayit.id) {
-                              <button type="button" (click)="ajandaKaydinaGit(kayit)" [class]="getAjandaTakvimEtkinlikClass(kayit)" class="app-calendar-week-event">
+                              <button type="button" (click)="$event.stopPropagation(); ajandaKaydinaGit(kayit)" [class]="getAjandaTakvimEtkinlikClass(kayit)" class="app-calendar-week-event">
                                 <span>{{ ajandaTakvimKayitSaatMetni(kayit) }} | {{ getAjandaTurEtiketi(kayit.tur) }}</span>
                                 <strong>{{ kayit.baslik }}</strong>
                                 <small>{{ kayit.taraflar }}</small>
                               </button>
                             } @empty {
-                              <p class="app-calendar-week-empty">Kayıt yok</p>
+                              <p class="app-calendar-week-empty">Görev eklemek için dokunun</p>
                             }
                           </div>
                         </section>
@@ -472,7 +473,7 @@
                         <p>Seçili gün</p>
                         <h3>{{ ajandaTakvimSeciliTarihBasligi }}</h3>
                       </div>
-                      <span>{{ ajandaTakvimSeciliGunKayitlari.length }} kayıt</span>
+                      <button type="button" class="app-calendar-add-task" (click)="takvimGoreviAc(ajandaTakvimSeciliTarih)" aria-haspopup="dialog">+ Görev ekle</button>
                     </header>
                     <div class="app-calendar-selected-list">
                       @for (kayit of ajandaTakvimSeciliGunKayitlari; track kayit.id) {
@@ -485,7 +486,7 @@
                           <span class="app-calendar-selected-source">{{ getAjandaKaynakEtiketi(kayit.kaynak, kayit.dosya) }}</span>
                         </button>
                       } @empty {
-                        <div class="app-calendar-selected-empty">Bu güne ait bir kayıt bulunmuyor. Başka bir güne dokunarak ayrıntıları görebilirsiniz.</div>
+                        <div class="app-calendar-selected-empty">Bu güne ait bir kayıt bulunmuyor. Güne dokunarak veya Görev ekle düğmesiyle yeni bir kayıt ekleyebilirsiniz.</div>
                       }
                     </div>
                   </section>
@@ -6575,6 +6576,10 @@
     @if (portalModuMu) {
       <app-muvekkil-portal></app-muvekkil-portal>
     }
+    @if (user && !portalModuMu && takvimGorevIstegi; as istek) {
+      <app-takvim-gorev-formu [tarih]="istek.tarih" [dosyalar]="takvimGorevDosyalari" [kayitlar]="ajandaKayitlari" [kaydediliyor]="takvimGorevKaydediliyor" [hata]="takvimGorevHatasi" (kaydet)="takvimGoreviKaydet($event)" (iptal)="takvimGoreviIptal()" (kaydaGit)="takvimFormundanKaydaGit($event)"></app-takvim-gorev-formu>
+    }
+
     @if (user && !portalModuMu && takvimTamamlamaIstegi; as istek) {
       <app-takvim-tamamlama [istek]="istek" [kaydediliyor]="takvimTamamlamaKaydediliyor" [hata]="takvimTamamlamaHatasi" (kaydet)="takvimTamamlamayiKaydet($event)" (iptal)="takvimTamamlamaIptal()"></app-takvim-tamamlama>
     }

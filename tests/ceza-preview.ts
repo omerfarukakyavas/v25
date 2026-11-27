@@ -1,7 +1,7 @@
 // Isolated UI fixture. This entry is excluded from normal builds and never initializes Firebase.
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from '../src/app/app.component';
-import type { ArabuluculukDosyasi, DavaDosyasi, Muvekkil } from '../src/app.models';
+import type { ArabuluculukDosyasi, DavaDosyasi, Muvekkil, OfisGorevi } from '../src/app.models';
 import type { User } from 'firebase/auth';
 
 AppComponent.prototype.ngOnInit = function () {
@@ -59,6 +59,7 @@ AppComponent.prototype.ngOnInit = function () {
       taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }], toplantiTarihi: tarih, toplantiSaati: '14:00'
     }];
     this.ofisGorevleri = [{ id: 301, baslik: 'Örnek ofis görevi', tarih, saat: '16:30', oncelik: 'Normal', kayitTarihi: new Date().toISOString() }];
+    this.icralar = [{ id: 3001, icraDairesi: 'Örnek İcra Dairesi', dosyaNo: '2026/789', muvekkil: 'Örnek Alacaklı', alacakli: 'Örnek Alacaklı', borclu: 'Örnek Borçlu', durum: 'Açık', takipTipi: 'İlamlı', takipTarihi: tarih }];
     document.title = 'YEREL TEST - Genel Özet Takvimi';
   }
   const banner = document.createElement('div');
@@ -73,6 +74,11 @@ AppComponent.prototype.davaKaydetCloud = async function (dosya: DavaDosyasi) {
   return true;
 };
 const tailwind = document.createElement('script');
+AppComponent.prototype.ofisGoreviKaydetCloud = async function (gorev: OfisGorevi) {
+  const copy = structuredClone(gorev);
+  this.ofisGorevleri = [...this.ofisGorevleri.filter(g => g.id !== copy.id), copy];
+  return true;
+};
 AppComponent.prototype.arabuluculukKaydetCloud = async function (dosya: ArabuluculukDosyasi) {
   const copy = structuredClone(dosya);
   this.arabuluculukDosyalar = [...this.arabuluculukDosyalar.filter(d => d.id !== copy.id), copy];

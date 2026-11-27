@@ -12,6 +12,8 @@ import { MuvekkilPortalComponent } from './muvekkil-portal.component';
 import { CezaTarafFormComponent } from './ceza-taraf-form.component';
 import { IletisimKisiSeciciComponent } from './iletisim-kisi-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
+import { TakvimGorevFormuComponent } from './takvim-gorev-formu.component';
+import { takvimGorevHatasi, type TakvimGorevTaslagi } from './takvim-gorevi';
 import { dosyaTakvimKronolojisi, sonrakiOturumHatasi, type SonrakiOturum, type TakvimTamamlamaIstegi } from './takvim-oturumlari';
 import { iletisimKisileriniOlustur, type IletisimKisiBilgisi } from './iletisim-kisileri';
 import { evrakGoreviGecerliTarih, evrakGorevleriniListele } from './evrak-gorevleri';
@@ -360,7 +362,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, TakvimTamamlamaComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -506,6 +508,9 @@ export class AppComponent implements OnInit {
   takvimTamamlamaIstegi: TakvimTamamlamaIstegi | null = null;
   takvimTamamlamaKaydediliyor = false;
   takvimTamamlamaHatasi = '';
+  takvimGorevIstegi: { tarih: string; id: number; kayitTarihi: string } | null = null;
+  takvimGorevKaydediliyor = false;
+  takvimGorevHatasi = '';
   ajandaTakvimOdakTarihi = this.gunBazliIsoTarih(new Date());
   ajandaTakvimSeciliTarih = this.ajandaTakvimOdakTarihi;
   readonly ajandaHaftaGunEtiketleri = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -709,6 +714,8 @@ export class AppComponent implements OnInit {
           this.arabuluculukDosyalar = [];
           this.muvekkiller = [];
           this.ofisGorevleri = [];
+          this.takvimGorevIstegi = null;
+          this.takvimGorevHatasi = '';
           this.gunlukOzetMetni = '';
           this.gunlukOzetOlusturulmaTarihi = '';
           this.gunlukOzetKartlari = [];
@@ -4778,6 +4785,70 @@ export class AppComponent implements OnInit {
     if (!this.gunBazliTarihOlustur(tarih)) return;
     this.ajandaTakvimSeciliTarih = tarih;
     this.ajandaTakvimOdakTarihi = tarih;
+  }
+
+  get takvimGorevDosyalari() {
+    return this.ofisGoreviDosyaSecenekleri.map(d => ({ ...d, aramaMetni: this.ofisGoreviDosyaAramaMetni(d) }));
+  }
+
+  takvimGoreviAc(tarih: string) {
+    if (!evrakGoreviGecerliTarih(tarih) || this.takvimGorevIstegi || this.islemYapiyor) return;
+    this.ajandaTakvimTarihSec(tarih);
+    this.takvimGorevHatasi = '';
+    // Keep the same ID on retry so a delayed acknowledgement cannot create duplicates.
+    const id = this.ofisGorevleri.reduce((son, gorev) => Math.max(son, gorev.id + 1), Date.now());
+    this.takvimGorevIstegi = { tarih, id, kayitTarihi: new Date().toISOString() };
+  }
+
+  takvimGoreviIptal() {
+    if (this.takvimGorevKaydediliyor) return;
+    this.takvimGorevIstegi = null;
+    this.takvimGorevHatasi = '';
+  }
+
+  takvimFormundanKaydaGit(kayit: AjandaKaydi) {
+    if (this.takvimGorevKaydediliyor) return;
+    this.takvimGoreviIptal();
+    this.ajandaKaydinaGit(kayit);
+  }
+
+  async takvimGoreviKaydet(taslak: TakvimGorevTaslagi): Promise<boolean> {
+    const istek = this.takvimGorevIstegi;
+    if (!istek || this.takvimGorevKaydediliyor || this.islemYapiyor) return false;
+    this.takvimGorevHatasi = takvimGorevHatasi(taslak, this.takvimGorevDosyalari);
+    if (this.takvimGorevHatasi) return false;
+    const uid = this.user?.uid;
+    if (!uid) {
+      this.takvimGorevHatasi = 'Kayıt için oturum açmanız gerekiyor.';
+      return false;
+    }
+    const secenek = taslak.dosyaTuru ? this.getOfisGoreviBagliDosyaSecenegi(taslak.dosyaAnahtari) : undefined;
+    const gorev: OfisGorevi = {
+      id: istek.id, kayitTarihi: istek.kayitTarihi,
+      baslik: taslak.baslik.trim(), tarih: taslak.tarih, saat: taslak.saat,
+      aciklama: taslak.aciklama.trim(), oncelik: taslak.oncelik, tamamlandiMi: false,
+      ...this.ofisGoreviBaglantiAlanlariOlustur(secenek)
+    };
+    this.takvimGorevKaydediliyor = true;
+    try {
+      const kaydedildi = await this.ofisGoreviKaydetCloud(gorev);
+      if (uid !== this.user?.uid) return false;
+      if (!kaydedildi) {
+        this.takvimGorevHatasi = 'Kayıt tamamlanamadı. Bilgileriniz korunuyor; bağlantınızı kontrol edip tekrar deneyin.';
+        return false;
+      }
+      this.ofisGorevleri = [...this.ofisGorevleri.filter(g => g.id !== gorev.id), gorev];
+      this.ajandaTakvimTarihSec(gorev.tarih);
+      this.takvimGorevIstegi = null;
+      this.bildirimGoster('success', 'Takvime eklendi', secenek ? 'Görev dosyaya bağlandı ve ajandaya eklendi.' : 'Bağımsız görev ajandaya eklendi.');
+      return true;
+    } catch {
+      this.takvimGorevHatasi = 'Kayıt tamamlanamadı. Girdiğiniz bilgiler korunuyor; tekrar deneyebilirsiniz.';
+      return false;
+    } finally {
+      this.takvimGorevKaydediliyor = false;
+      this.cdr.detectChanges();
+    }
   }
 
   get ajandaAyTakvimGunleri(): AjandaTakvimGunu[] {
