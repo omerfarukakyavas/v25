@@ -85,7 +85,10 @@ export interface CezaTarafKaydi extends DavaTarafKaydi {
   muvekkilMi: boolean;
 }
 
+export type AlacakTakipDurumu = 'normal' | 'riskli' | 'tahsilBeklenmiyor';
+
 export interface DavaDosyasi { 
+  alacakTakipDurumu?: AlacakTakipDurumu;
   dosyaTuru?: DavaDosyaTuru;
   cezaTaraflari?: CezaTarafKaydi[];
   kararTarihi?: string;
@@ -100,6 +103,7 @@ export interface DavaDosyasi {
 }
 
 export interface IcraDosyasi {
+  alacakTakipDurumu?: AlacakTakipDurumu;
   id: number; icraDairesi: string; dosyaNo: string; eskiMahkeme?: string; eskiEsasNo?: string; dosyaNumaralari?: DosyaNumarasi[]; muvekkilId?: number; muvekkil: string; muvekkilRolu?: 'Alacaklı' | 'Borçlu'; alacakli: string; borclu: string; takipTipi?: string; takipTarihi: string; durum: string; baglantiliDavaId?: number; notlar?: string; vekaletUcreti?: number; finansalIslemler?: FinansalIslem[]; evraklar?: EvrakBaglantisi[]; arsivYeri?: string; islemGecmisi?: DosyaIslemKaydi[]; takvimGecmisi?: TakvimGecmisKaydi[];
   kapakHesabi?: IcraKapakHesabi;
   iletisimNotlari?: IletisimNotu[];
@@ -110,6 +114,7 @@ export interface IcraDosyasi {
 }
 
 export interface ArabuluculukDosyasi {
+  alacakTakipDurumu?: AlacakTakipDurumu;
   id: number; buroNo: string; arabuluculukNo: string; buro: string; basvuruTuru: 'Dava Şartı' | 'İhtiyari'; uyusmazlikTuru: 'Kira' | 'İşçi İşveren' | 'Ticari' | 'Boşanma' | 'Ortaklığın Giderilmesi' | 'Tüketici'; basvuruKonusu?: string; taraflar: ArabuluculukTaraf[]; toplantiTarihi?: string; toplantiSaati?: string; toplantiTamamlandiMi?: boolean; toplantiTamamlanmaTarihi?: string; toplantiYontemi?: 'Yüzyüze' | 'Videokonferans' | 'Telekonferans'; durum: string; notlar?: string; vekaletUcreti?: number; finansalIslemler?: FinansalIslem[]; evraklar?: EvrakBaglantisi[]; muvekkilId?: number; arsivYeri?: string; eskiMahkeme?: string; eskiEsasNo?: string;
   iletisimNotlari?: IletisimNotu[];
   portalMuvekkilIdleri?: number[];

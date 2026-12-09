@@ -177,6 +177,8 @@
           @if (dosyaBilgiBandi; as bilgi) {
             <section class="app-file-context-bar" aria-label="Açık dosya bilgileri" tabindex="0">
               <span class="app-file-context-bar__number">{{ bilgi.numara }}</span>
+              <span class="app-file-context-bar__item"><strong>Aşama:</strong> <span class="app-file-context-bar__status">{{ bilgi.asama }}</span></span>
+              <span class="app-file-context-bar__item" [title]="bilgi.taraflar"><strong>Taraflar:</strong> {{ bilgi.taraflar }}</span>
               <span class="app-file-context-bar__item"><strong>{{ bilgi.kurumEtiketi }}:</strong> {{ bilgi.kurum }}</span>
               <span class="app-file-context-bar__item"><strong>{{ bilgi.konuEtiketi }}:</strong> {{ bilgi.konu }}</span>
             </section>
@@ -513,6 +515,9 @@
                           </button>
                         </div>
                         <p [class.blur-md]="toplamBekleyenAlacakGizli" [class.select-none]="toplamBekleyenAlacakGizli" class="text-2xl font-black text-slate-800 transition duration-200">{{ formatPara(muhasebeOzet.toplam) }}</p>
+                        @if (gizlenenMuhasebeAlacakSayisi > 0) {
+                          <p class="mt-1 text-xs text-slate-600">{{ gizlenenMuhasebeAlacakSayisi }} gizlenen alacak bu toplama dahil değil.</p>
+                        }
                      </div>
                      <div class="bg-white border border-slate-200 p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer" (click)="sayfaDegistir('davalar')">
                         <div class="flex items-center gap-3 mb-2"><div class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg></div><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Dava ve Soruşturma</p></div>
@@ -2698,7 +2703,7 @@
                   <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div class="bg-gradient-to-br from-slate-50 via-white to-slate-100 p-5 rounded-xl shadow-sm border border-slate-200">
                       <div class="mb-1 flex items-center justify-between gap-3">
-                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider">Toplam Bekleyen Alacak</p>
+                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider">{{ muhasebeToplamBasligi }}</p>
                         <button type="button" (click)="toplamBekleyenAlacakGizliliginiDegistir($event)" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
                           {{ toplamBekleyenAlacakGizli ? 'Göster' : 'Gizle' }}
                         </button>
@@ -2723,16 +2728,31 @@
                     </div>
                   </div>
 
-                  <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4">
-                    <div class="flex-1 relative">
+                  <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <div class="relative min-w-0 sm:col-span-2 xl:col-span-1">
                       <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></div>
                       <input [(ngModel)]="muhasebeArama" type="text" placeholder="Kişi/Kurum veya Dosya No ara..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none transition-all">
                     </div>
-                    <div class="sm:w-64">
-                      <select [(ngModel)]="muhasebeFiltre" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none transition-all bg-white font-medium text-slate-700">
-                        <option value="Tümü">Tüm Alacaklar</option><option value="Avukatlık">Sadece Avukatlık</option><option value="İcra">Sadece İcra</option><option value="Arabuluculuk">Sadece Arabuluculuk</option>
+                    <div class="min-w-0">
+                      <select [(ngModel)]="muhasebeFiltre" aria-label="Alacak dosya türü" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none transition-all bg-white font-medium text-slate-700">
+                        <option value="Tümü">Tüm Dosya Türleri</option><option value="Avukatlık">Sadece Avukatlık</option><option value="İcra">Sadece İcra</option><option value="Arabuluculuk">Sadece Arabuluculuk</option>
                       </select>
                     </div>
+                    <div class="min-w-0">
+                      <select [(ngModel)]="muhasebeGorunum" aria-label="Alacak görünümü" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 outline-none bg-white font-medium text-slate-700">
+                        <option value="normal">Normal alacaklar</option>
+                        <option value="gizlenen">Gizlenen alacaklar</option>
+                        <option value="tumu">Tüm alacaklar (gizlenen dahil)</option>
+                      </select>
+                    </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <p>Toplamlar seçili görünüm ve aramaya göredir. Gizlemek için dosyanın altındaki tahsilat takibini değiştirin.</p>
+                      <button type="button" (click)="gizlenenMuhasebeAlacaklariniGoster()" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 font-bold text-amber-900">Toplam gizlenen: {{ gizlenenMuhasebeAlacakSayisi }}</button>
+                    </div>
+                    <p class="text-xs text-slate-600">Riskli ve tahsil beklenmiyor seçilen alacaklar normal toplamdan ve Genel Özet'ten çıkarılır. Borç silinmez, ödeme veya dosya aşaması değişmez. Geri almak için “Normal takip” seçin.</p>
+                    @if (alacakTakibiKaydediliyor) { <p role="status" class="text-sm font-semibold text-blue-800">Tahsilat takibi kaydediliyor...</p> }
                   </div>
 
                   <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -2749,7 +2769,22 @@
                               <td class="p-5">
                                 <span [class]="islem.tip === 'Avukatlık' ? 'bg-blue-100 text-blue-700' : (islem.tip === 'İcra' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700')" class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider">{{ islem.tip }}</span>
                               </td>
-                              <td class="p-5 font-bold text-sm text-slate-800">{{ islem.isim }}</td>
+                              <td class="p-5 text-sm text-slate-800">
+                                <div class="font-bold">{{ islem.isim }}</div>
+                                <label class="mt-2 flex flex-col items-start gap-1 text-xs font-medium text-slate-600">
+                                  <span>Tahsilat takibi</span>
+                                  <select [value]="islem.alacakTakipDurumu" (change)="muhasebeAlacakTakibiSecildi(islem.kaynak, islem.id, islem.alacakTakipDurumu, $event)"
+                                    [disabled]="alacakTakibiKaydediliyor || islemYapiyor" [attr.aria-label]="islem.isim + ' tahsilat takibi'"
+                                    class="max-w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800 disabled:opacity-60">
+                                    <option value="normal">Normal takip</option>
+                                    <option value="riskli">Riskli (gizle)</option>
+                                    <option value="tahsilBeklenmiyor">Tahsil beklenmiyor (gizle)</option>
+                                  </select>
+                                </label>
+                                @if (islem.alacakTakipDurumu !== 'normal') {
+                                  <span class="mt-2 inline-block rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">{{ alacakTakipEtiketi(islem.alacakTakipDurumu) }} · Normal toplam dışında</span>
+                                }
+                              </td>
                               <td class="p-5 max-w-[250px]">
                                 <div class="text-sm text-slate-600 font-medium truncate" title="{{ islem.muvekkil }}">{{ islem.muvekkil }}</div>
                                 @if (islem.ekBilgi) {
@@ -2768,7 +2803,7 @@
                                 </button>
                               </td>
                             </tr>
-                          } @empty { <tr><td colspan="7" class="p-10 text-center text-slate-400 font-medium">Bu kriterlerde bekleyen bir alacak bulunmuyor. Harika! </td></tr> }
+                          } @empty { <tr><td colspan="7" class="p-10 text-center text-slate-600 font-medium">Bu görünüm ve arama kriterlerinde bekleyen alacak bulunmuyor.</td></tr> }
                         </tbody>
                       </table>
                     </div>

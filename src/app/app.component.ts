@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ElementRef, ViewChild } from '@angular/core';
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, User, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, updateEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, arrayUnion, deleteDoc, Timestamp } from 'firebase/firestore';
 
 import { appId, getFirebaseConfig } from '../firebase.config';
 import { GOOGLE_DOCS_CONFIG } from '../google-docs.config';
@@ -33,6 +33,7 @@ import {
   AjandaKaydi,
   AjandaKaynak,
   AjandaTur,
+  AlacakTakipDurumu,
   ArabuluculukDosyasi,
   ArabuluculukSonucu,
   ArabuluculukTaksit,
@@ -345,6 +346,7 @@ type UygulamaGezinmeDurumu = {
   arabuluculukUyusmazlikTuruFiltresi: string;
   muhasebeArama: string;
   muhasebeFiltre: string;
+  muhasebeGorunum?: 'normal' | 'gizlenen' | 'tumu';
   aktifIliskiSekmesi: 'Müvekkil' | 'Şirketler' | 'Borçlular' | 'Diğer';
   iliskiGorunumModu: 'kart' | 'liste';
   iliskiArama: string;
@@ -485,6 +487,8 @@ export class AppComponent implements OnInit {
   readonly arabuluculukSonucSecenekleri: ArabuluculukSonucu[] = ['Anlaşma', 'Anlaşamama', 'Vazgeçme'];
   readonly arabuluculukUyusmazlikTuruSecenekleri = ['Kira', 'İşçi İşveren', 'Ticari', 'Boşanma', 'Ortaklığın Giderilmesi', 'Tüketici'];
   muhasebeArama = ''; muhasebeFiltre = 'Tümü';
+  muhasebeGorunum: 'normal' | 'gizlenen' | 'tumu' = 'normal';
+  alacakTakibiKaydediliyor = false;
   toplamBekleyenAlacakGizli = false;
   
   aktifIliskiSekmesi: 'Müvekkil' | 'Şirketler' | 'Borçlular' | 'Diğer' = 'Müvekkil';
@@ -716,6 +720,7 @@ export class AppComponent implements OnInit {
           this.ofisGorevleri = [];
           this.takvimGorevIstegi = null;
           this.takvimGorevHatasi = '';
+          this.muhasebeGorunum = 'normal';
           this.gunlukOzetMetni = '';
           this.gunlukOzetOlusturulmaTarihi = '';
           this.gunlukOzetKartlari = [];
@@ -2187,6 +2192,7 @@ export class AppComponent implements OnInit {
       arabuluculukUyusmazlikTuruFiltresi: this.arabuluculukUyusmazlikTuruFiltresi,
       muhasebeArama: this.muhasebeArama,
       muhasebeFiltre: this.muhasebeFiltre,
+      muhasebeGorunum: this.muhasebeGorunum,
       aktifIliskiSekmesi: this.aktifIliskiSekmesi,
       iliskiGorunumModu: this.iliskiGorunumModu,
       iliskiArama: this.iliskiArama,
@@ -2256,6 +2262,7 @@ export class AppComponent implements OnInit {
     this.arabuluculukUyusmazlikTuruFiltresi = durum.arabuluculukUyusmazlikTuruFiltresi || 'Tümü';
     this.muhasebeArama = durum.muhasebeArama;
     this.muhasebeFiltre = durum.muhasebeFiltre;
+    this.muhasebeGorunum = durum.muhasebeGorunum || 'normal';
     this.aktifIliskiSekmesi = durum.aktifIliskiSekmesi;
     this.iliskiGorunumModu = durum.iliskiGorunumModu;
     this.iliskiArama = durum.iliskiArama;
@@ -3658,11 +3665,11 @@ export class AppComponent implements OnInit {
     this.davalar.forEach(d => {
       let odenen = 0; (d.finansalIslemler || []).forEach(i => { if (i.tur === 'Vekalet Ücreti') odenen += i.tutar; });
       const kalan = Math.max(0, Number(((d.vekaletUcreti || 0) - odenen).toFixed(2)));
-      if (kalan > 0.01) liste.push({ tip: 'Avukatlık', isim: d.dosyaNo || 'İsimsiz Dosya', muvekkil: d.muvekkil, toplam: d.vekaletUcreti || 0, tahsilat: odenen, kalan: kalan, id: d.id, detayFonk: () => this.detayaGit(d) });
+      if (kalan > 0.01) liste.push({ tip: 'Avukatlık', kaynak: 'dava', alacakTakipDurumu: this.getAlacakTakipDurumu(d), isim: d.dosyaNo || 'İsimsiz Dosya', muvekkil: d.muvekkil, toplam: d.vekaletUcreti || 0, tahsilat: odenen, kalan: kalan, id: d.id, detayFonk: () => this.detayaGit(d) });
     });
     this.icralar.forEach(i => {
       const finans = this.getDosyaFinans(i);
-      if (finans.kalanVekalet > 0.01) liste.push({ tip: 'İcra', isim: i.icraDairesi + ' ' + i.dosyaNo, muvekkil: i.muvekkil, toplam: finans.anlasilanUcret, tahsilat: finans.toplamTahsilat, kalan: finans.kalanVekalet, id: i.id, detayFonk: () => this.icraDetayinaGit(i) });
+      if (finans.kalanVekalet > 0.01) liste.push({ tip: 'İcra', kaynak: 'icra', alacakTakipDurumu: this.getAlacakTakipDurumu(i), isim: i.icraDairesi + ' ' + i.dosyaNo, muvekkil: i.muvekkil, toplam: finans.anlasilanUcret, tahsilat: finans.toplamTahsilat, kalan: finans.kalanVekalet, id: i.id, detayFonk: () => this.icraDetayinaGit(i) });
     });
     this.arabuluculukDosyalar.forEach(a => {
       let odenen = 0; (a.finansalIslemler || []).forEach(islem => { 
@@ -3680,7 +3687,7 @@ export class AppComponent implements OnInit {
       // Cash receivables and gross fees differ for receipts without withholding.
       const kalanOrani = netUcret > 0 ? Math.min(1, kalan / netUcret) : 0;
       const netHizmetUcreti = (hizmetHesabi?.brutTutar || 0) - (hizmetHesabi?.kdvTutari || 0);
-      if (kalan > 0.01) liste.push({ tip: 'Arabuluculuk', isim: (a.buroNo ? a.buroNo + ' / ' : '') + a.arabuluculukNo, muvekkil: this.muvekkiller.find(m=>m.id === a.muvekkilId)?.adSoyad || a.taraflar?.map((t:any) => t.isim).join(', ') || '-', ekBilgi: taraflarStr, toplam: netUcret, tahsilat: odenen, kalan: kalan, kalanBrut: (hizmetHesabi?.brutTutar || 0) * kalanOrani, kalanKdv: (hizmetHesabi?.kdvTutari || 0) * kalanOrani, id: a.id, detayFonk: () => this.arabuluculukDetayinaGit(a) });
+      if (kalan > 0.01) liste.push({ tip: 'Arabuluculuk', kaynak: 'arabuluculuk', alacakTakipDurumu: this.getAlacakTakipDurumu(a), isim: (a.buroNo ? a.buroNo + ' / ' : '') + a.arabuluculukNo, muvekkil: this.muvekkiller.find(m=>m.id === a.muvekkilId)?.adSoyad || a.taraflar?.map((t:any) => t.isim).join(', ') || '-', ekBilgi: taraflarStr, toplam: netUcret, tahsilat: odenen, kalan: kalan, kalanBrut: (hizmetHesabi?.brutTutar || 0) * kalanOrani, kalanKdv: (hizmetHesabi?.kdvTutari || 0) * kalanOrani, id: a.id, detayFonk: () => this.arabuluculukDetayinaGit(a) });
       if (kalan > 0.01) liste[liste.length - 1].netHizmetUcreti = netHizmetUcreti;
     });
     return liste.map(item => ({ ...item, netHizmetUcreti: item.netHizmetUcreti ?? item.toplam * 0.8 }))
@@ -3689,7 +3696,7 @@ export class AppComponent implements OnInit {
 
   get muhasebeOzet() {
     const o = { toplam: 0, avukatlik: 0, icra: 0, arabuluculuk: 0 };
-    this.muhasebeListesi.forEach(item => {
+    this.tahsilatBeklenenMuhasebeListesi.forEach(item => {
       o.toplam += item.kalan;
       if (item.tip === 'Avukatlık') o.avukatlik += item.kalan;
       if (item.tip === 'İcra') o.icra += item.kalan;
@@ -3711,6 +3718,96 @@ export class AppComponent implements OnInit {
       if (item.tip === 'Arabuluculuk') o.arabuluculuk += brut;
     }
     return o;
+  }
+
+  getAlacakTakipDurumu(dosya: { alacakTakipDurumu?: AlacakTakipDurumu }): AlacakTakipDurumu {
+    return dosya.alacakTakipDurumu === 'riskli' || dosya.alacakTakipDurumu === 'tahsilBeklenmiyor'
+      ? dosya.alacakTakipDurumu : 'normal';
+  }
+
+  alacakTakipEtiketi(durum: AlacakTakipDurumu) {
+    return durum === 'riskli' ? 'Riskli' : durum === 'tahsilBeklenmiyor' ? 'Tahsil beklenmiyor' : 'Normal takip';
+  }
+
+  get tahsilatBeklenenMuhasebeListesi() {
+    return this.muhasebeListesi.filter(item => item.alacakTakipDurumu === 'normal');
+  }
+
+  get gizlenenMuhasebeAlacakSayisi() {
+    return this.muhasebeListesi.filter(item => item.alacakTakipDurumu !== 'normal').length;
+  }
+
+  get muhasebeToplamBasligi() {
+    return this.muhasebeGorunum === 'gizlenen' ? 'Gizlenen Bekleyen Alacak'
+      : this.muhasebeGorunum === 'tumu' ? 'Tüm Bekleyen Alacaklar' : 'Toplam Bekleyen Alacak';
+  }
+
+  muhasebeAlacakTakibiSecildi(kaynak: PortalDosyaTuru, id: number, onceki: AlacakTakipDurumu, event: Event) {
+    const secim = event.target as HTMLSelectElement;
+    const yeni = secim.value;
+    // Keep the confirmed value visible until the server accepts the change.
+    secim.value = onceki;
+    return this.muhasebeAlacakTakibiniDegistir(kaynak, id, yeni);
+  }
+
+  gizlenenMuhasebeAlacaklariniGoster() {
+    this.muhasebeGorunum = 'gizlenen';
+    this.muhasebeArama = '';
+    this.muhasebeFiltre = 'Tümü';
+  }
+
+  async alacakTakibiniKaydetCloud(kaynak: PortalDosyaTuru, id: number, durum: AlacakTakipDurumu, kayit: DosyaIslemKaydi) {
+    if (!this.user) throw new Error('Oturum bulunamadı. Lütfen yeniden giriş yapın.');
+    const koleksiyon = { dava: 'davalar', icra: 'icralar', arabuluculuk: 'arabuluculuk' }[kaynak];
+    // This office-only preference must not overwrite balances, stages or portal data.
+    await updateDoc(doc(this.db, 'artifacts', appId, 'users', this.user.uid, koleksiyon, String(id)), {
+      alacakTakipDurumu: durum,
+      islemGecmisi: arrayUnion(kayit)
+    });
+  }
+
+  async muhasebeAlacakTakibiniDegistir(kaynak: PortalDosyaTuru, id: number, deger: string): Promise<boolean> {
+    if (this.alacakTakibiKaydediliyor || this.islemYapiyor || !this.user) return false;
+    if (!['dava', 'icra', 'arabuluculuk'].includes(kaynak) || !['normal', 'riskli', 'tahsilBeklenmiyor'].includes(deger)) return false;
+    const liste = kaynak === 'dava' ? this.davalar : kaynak === 'icra' ? this.icralar : this.arabuluculukDosyalar;
+    const dosya = liste.find(kayit => kayit.id === id);
+    if (!dosya) {
+      this.bildirimGoster('error', 'Dosya bulunamadı', 'Dosya listesini yenileyip tekrar deneyin.');
+      return false;
+    }
+    const durum = deger as AlacakTakipDurumu;
+    const onceki = this.getAlacakTakipDurumu(dosya);
+    if (onceki === durum) return true;
+    const uid = this.user.uid;
+    const kayit = this.yeniDosyaIslemKaydi('finans', 'Alacak takip görünümü değiştirildi',
+      `${this.alacakTakipEtiketi(onceki)} -> ${this.alacakTakipEtiketi(durum)}. Borç ve ödeme kayıtları değiştirilmedi.`);
+    this.alacakTakibiKaydediliyor = true;
+    try {
+      await this.alacakTakibiniKaydetCloud(kaynak, id, durum, kayit);
+      if (this.user?.uid !== uid) return false;
+      const guncelle = <T extends DavaDosyasi | IcraDosyasi | ArabuluculukDosyasi>(d: T): T => d.id === id
+        ? { ...d, alacakTakipDurumu: durum, islemGecmisi: [kayit, ...(d.islemGecmisi || []).filter(k => k.id !== kayit.id)] } : d;
+      if (kaynak === 'dava') {
+        this.davalar = this.davalar.map(guncelle);
+        if (this.seciliDava) this.seciliDava = guncelle(this.seciliDava);
+      } else if (kaynak === 'icra') {
+        this.icralar = this.icralar.map(guncelle);
+        if (this.seciliIcra) this.seciliIcra = guncelle(this.seciliIcra);
+      } else {
+        this.arabuluculukDosyalar = this.arabuluculukDosyalar.map(guncelle);
+        if (this.seciliArabuluculuk) this.seciliArabuluculuk = guncelle(this.seciliArabuluculuk);
+      }
+      this.bildirimGoster('success', 'Alacak takibi güncellendi', durum === 'normal'
+        ? 'Alacak normal liste ve toplamlara geri alındı.'
+        : 'Alacak normal liste ve toplamlardan çıkarıldı. Gizlenen alacaklar görünümünden geri alabilirsiniz.');
+      return true;
+    } catch (e: any) {
+      if (this.user?.uid === uid) this.bildirimGoster('error', 'Alacak takibi kaydedilemedi', e?.message || 'Bağlantıyı kontrol edip tekrar deneyin.');
+      return false;
+    } finally {
+      this.alacakTakibiKaydediliyor = false;
+      this.cdr.detectChanges();
+    }
   }
 
   toplamBekleyenAlacakGizliYukle() {
@@ -4995,7 +5092,7 @@ export class AppComponent implements OnInit {
       yediGun,
       otuzGun,
       sureAlarm: this.kritikArabuluculukSureKayitlari.length,
-      tahsilat: this.muhasebeListesi.length,
+      tahsilat: this.tahsilatBeklenenMuhasebeListesi.length,
       tahsilatTutari: this.muhasebeOzet.toplam
     };
   }
@@ -5107,7 +5204,7 @@ export class AppComponent implements OnInit {
   }
 
   get oncelikliTahsilatKayitlari() {
-    return this.muhasebeListesi.slice(0, 4);
+    return this.tahsilatBeklenenMuhasebeListesi.slice(0, 4);
   }
 
   get yaklasanAjandaKayitlari() {
@@ -5119,7 +5216,9 @@ export class AppComponent implements OnInit {
     return this.muhasebeListesi.filter(item => {
       const mS = [item.isim, item.muvekkil, item.ekBilgi].some(deger => String(deger || '').toLocaleLowerCase('tr-TR').includes(s));
       const mF = this.muhasebeFiltre === 'Tümü' || item.tip === this.muhasebeFiltre;
-      return mS && mF;
+      const mG = this.muhasebeGorunum === 'tumu' || (this.muhasebeGorunum === 'gizlenen'
+        ? item.alacakTakipDurumu !== 'normal' : item.alacakTakipDurumu === 'normal');
+      return mS && mF && mG;
     });
   }
 
@@ -9790,6 +9889,8 @@ export class AppComponent implements OnInit {
     }
     return {
       numara,
+      taraflar: this.getAktifDosyaTarafOzeti(),
+      asama: dosya.durum?.trim() || '-',
       kurumEtiketi: this.getAktifDosyaBirincilEtiket(),
       kurum: this.getAktifDosyaBirincilDeger(),
       konuEtiketi: this.getAktifDosyaIkincilEtiket(),

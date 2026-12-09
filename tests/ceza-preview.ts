@@ -62,6 +62,14 @@ AppComponent.prototype.ngOnInit = function () {
     this.icralar = [{ id: 3001, icraDairesi: 'Örnek İcra Dairesi', dosyaNo: '2026/789', muvekkil: 'Örnek Alacaklı', alacakli: 'Örnek Alacaklı', borclu: 'Örnek Borçlu', durum: 'Açık', takipTipi: 'İlamlı', takipTarihi: tarih }];
     document.title = 'YEREL TEST - Genel Özet Takvimi';
   }
+  if (new URLSearchParams(location.search).has('muhasebe')) {
+    this.aktifSayfa = 'muhasebe';
+    this.davalar[0].vekaletUcreti = 10000;
+    this.icralar = [{ id: 3001, icraDairesi: 'Örnek İcra Dairesi', dosyaNo: '2026/789', muvekkil: 'Örnek Alacaklı', alacakli: 'Örnek Alacaklı', borclu: 'Örnek Borçlu', durum: 'Açık', takipTarihi: '2026-12-09', vekaletUcreti: 5000 }];
+    this.arabuluculukDosyalar = [{ id: 2001, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek Büro', basvuruTuru: 'İhtiyari', uyusmazlikTuru: 'Ticari', durum: 'Müzakere',
+      taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }], vekaletUcreti: 12000, hizmetUcretiStopajli: true }];
+    document.title = 'YEREL TEST - Alacak Takibi';
+  }
   const banner = document.createElement('div');
   banner.textContent = 'YEREL TEST: Örnek veriler. Firebase bağlantısı yok. Sayfa yenilenince sıfırlanır.';
   Object.assign(banner.style, { position: 'fixed', bottom: '0', left: '0', right: '0', zIndex: '99999', background: '#fef3c7', color: '#111827', padding: '6px', textAlign: 'center', fontSize: '12px' });
@@ -74,6 +82,9 @@ AppComponent.prototype.davaKaydetCloud = async function (dosya: DavaDosyasi) {
   return true;
 };
 const tailwind = document.createElement('script');
+AppComponent.prototype.alacakTakibiniKaydetCloud = async function () {
+  // The component applies the confirmed update locally; this fixture never writes to Firebase.
+};
 AppComponent.prototype.ofisGoreviKaydetCloud = async function (gorev: OfisGorevi) {
   const copy = structuredClone(gorev);
   this.ofisGorevleri = [...this.ofisGorevleri.filter(g => g.id !== copy.id), copy];
