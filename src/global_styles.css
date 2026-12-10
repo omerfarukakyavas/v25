@@ -135,6 +135,25 @@ textarea {
   outline-offset: -2px;
 }
 
+.app-file-context-bar__deadline[data-state="normal"] {
+  color: #1e40af;
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.app-file-context-bar__deadline[data-state="uzatma"],
+.app-file-context-bar__deadline[data-state="bekliyor"] {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.app-file-context-bar__deadline[data-state="asildi"] {
+  color: #9f1239;
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
 /* Ajanda calendar views */
 .app-agenda-view-toolbar {
   display: flex;

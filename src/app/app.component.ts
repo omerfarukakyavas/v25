@@ -9897,6 +9897,22 @@ export class AppComponent implements OnInit {
       konu: this.getAktifDosyaIkincilDeger()
     };
   }
+  get dosyaBilgiBandiSuresi() {
+    const dosya = this.getAktifArabuluculukDosyasi();
+    if (!dosya || dosya.basvuruTuru !== 'Dava Şartı') return null;
+    if (!this.arabuluculukSureSayaciAktifDurumMu(dosya.durum)) {
+      return { durum: 'pasif', metin: 'Sayaç durduruldu', ipucu: this.getArabuluculukSureSayaciBeklemeMetni(dosya) };
+    }
+    const sayac = this.getArabuluculukSureSayaci(dosya);
+    if (!sayac) {
+      return { durum: 'bekliyor', metin: 'Görevlendirme tarihi gerekli', ipucu: 'Sürenin hesaplanması için geçerli bir görevlendirme tarihi girin.' };
+    }
+    return {
+      durum: sayac.asama,
+      metin: this.getArabuluculukSureKalanMetni(sayac),
+      ipucu: `Normal son tarih: ${this.formatTarih(sayac.normalSonTarih)} | Azami son tarih: ${this.formatTarih(sayac.azamiSonTarih)}`
+    };
+  }
   getAktifDosyaReferansMetni() {
     const dosya = this.aktifDosya;
     if (!dosya) return 'Dosya bilgisi yok';

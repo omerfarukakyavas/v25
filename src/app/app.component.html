@@ -178,6 +178,9 @@
             <section class="app-file-context-bar" aria-label="Açık dosya bilgileri" tabindex="0">
               <span class="app-file-context-bar__number">{{ bilgi.numara }}</span>
               <span class="app-file-context-bar__item"><strong>Aşama:</strong> <span class="app-file-context-bar__status">{{ bilgi.asama }}</span></span>
+              @if (dosyaBilgiBandiSuresi; as sure) {
+                <span class="app-file-context-bar__item" [title]="sure.ipucu"><strong>Kalan süre:</strong> <span class="app-file-context-bar__status app-file-context-bar__deadline" [attr.data-state]="sure.durum">{{ sure.metin }}</span></span>
+              }
               <span class="app-file-context-bar__item" [title]="bilgi.taraflar"><strong>Taraflar:</strong> {{ bilgi.taraflar }}</span>
               <span class="app-file-context-bar__item"><strong>{{ bilgi.kurumEtiketi }}:</strong> {{ bilgi.kurum }}</span>
               <span class="app-file-context-bar__item"><strong>{{ bilgi.konuEtiketi }}:</strong> {{ bilgi.konu }}</span>
