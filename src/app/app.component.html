@@ -1061,7 +1061,7 @@
                     <div class="grid grid-cols-[1fr_auto] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
                       <div>
                         <p class="text-xs font-black uppercase tracking-[0.2em] text-slate-800">Klasörler</p>
-                        <p class="mt-1 text-xs font-semibold text-slate-500">Dolu klasörlerde silme yerine ad değiştirme güvenlidir.</p>
+                        <p class="mt-1 text-xs font-semibold text-slate-500">İçeriği görmek için dosya sayısına, dosyayı açmak için listedeki kayda tıklayın.</p>
                       </div>
                       <div class="text-right">
                         <p class="text-xs font-black uppercase tracking-[0.2em] text-slate-800">Dosya</p>
@@ -1070,7 +1070,7 @@
                     </div>
 
                     <div class="divide-y divide-slate-200">
-                      @for (klasor of klasorListeKayitlari; track klasor.ad) {
+                      @for (klasor of klasorListeKayitlari; track klasor.ad; let klasorIndex = $index) {
                         <div class="grid gap-4 px-5 py-4 lg:grid-cols-[1fr_auto] lg:items-center">
                           <div class="min-w-0">
                             @if (duzenlenenKlasorAdi === klasor.ad) {
@@ -1097,15 +1097,46 @@
                           </div>
 
                           <div class="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
-                            <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
+                            <button type="button" (click)="klasorIceriginiAcKapat(klasor.ad)" [attr.aria-expanded]="acikArsivKlasoru === klasor.ad" [attr.aria-controls]="'klasor-icerik-' + klasorIndex" [attr.aria-label]="klasor.ad + ': ' + klasor.toplam + ' dosya, ' + (acikArsivKlasoru === klasor.ad ? 'içeriği gizle' : 'dosyaları göster')" class="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-center transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                               <p class="text-2xl font-black text-slate-900">{{ klasor.toplam }}</p>
                               <p class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">dosya</p>
-                            </div>
+                              <span class="mt-1 block text-[11px] font-bold text-blue-800">{{ acikArsivKlasoru === klasor.ad ? 'Gizle' : 'Listele' }}</span>
+                            </button>
                             <div class="flex gap-2">
                               <button type="button" (click)="klasorDuzenleBaslat(klasor.ad)" class="rounded-xl bg-amber-50 px-4 py-2.5 text-xs font-black text-amber-700 transition-colors hover:bg-amber-100">Düzenle</button>
                               <button type="button" (click)="klasorSil(klasor.ad)" class="rounded-xl bg-rose-50 px-4 py-2.5 text-xs font-black text-rose-700 transition-colors hover:bg-rose-100">Sil</button>
                             </div>
                           </div>
+                          @if (acikArsivKlasoru === klasor.ad) {
+                            <section [id]="'klasor-icerik-' + klasorIndex" [attr.aria-label]="klasor.ad + ' klasöründeki dosyalar'" class="min-w-0 rounded-xl border border-blue-200 bg-slate-50 p-3 sm:p-4 lg:col-span-2">
+                              <h4 class="break-words text-sm font-black text-slate-900">{{ klasor.ad }} içindeki dosyalar</h4>
+                              @if (klasor.toplam > 0) {
+                                <label [for]="'klasor-arama-' + klasorIndex" class="mb-1 mt-3 block text-xs font-bold text-slate-700">Klasör içinde ara</label>
+                                <input [id]="'klasor-arama-' + klasorIndex" [(ngModel)]="klasorDosyaArama" type="search" placeholder="Dosya no, taraf, kurum veya aşama..." class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                              }
+                              @if (filtrelenmisKlasorDosyalari; as dosyalar) {
+                                <p class="my-3 text-xs font-semibold text-slate-600" role="status">{{ dosyalar.length }} / {{ klasor.toplam }} dosya</p>
+                                <ul class="max-h-[28rem] space-y-2 overflow-y-auto">
+                                  @for (kayit of dosyalar; track kayit.anahtar) {
+                                    <li>
+                                      <button type="button" (click)="klasorDosyasinaGit(kayit)" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
+                                        <span class="mb-2 flex flex-wrap items-center gap-2">
+                                          <span [class]="'rounded-full border px-2.5 py-1 text-[11px] font-bold ' + (kayit.tur === 'dava' ? 'border-blue-200 bg-blue-50 text-blue-800' : kayit.tur === 'icra' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-violet-200 bg-violet-50 text-violet-800')">{{ kayit.etiket }}</span>
+                                          <span class="text-xs font-semibold text-slate-600">{{ kayit.dosya.durum || 'Aşama belirtilmemiş' }}</span>
+                                          <span class="ml-auto text-xs font-bold text-blue-800">Dosyayı aç →</span>
+                                        </span>
+                                        <span class="block break-words text-sm font-black text-slate-900">{{ kayit.baslik }}</span>
+                                        <span class="mt-1 block break-words text-sm font-medium text-slate-700">{{ kayit.taraflar }}</span>
+                                        @if (kayit.altBaslik) { <span class="mt-1 block break-words text-xs text-slate-600">{{ kayit.altBaslik }}</span> }
+                                      </button>
+                                    </li>
+                                  } @empty {
+                                    <li class="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-600">{{ klasor.toplam === 0 ? 'Bu klasörde henüz dosya yok.' : 'Aramanıza uygun dosya bulunamadı.' }}</li>
+                                  }
+                                </ul>
+                              }
+                            </section>
+                          }
                         </div>
                       } @empty {
                         <div class="p-8 text-center text-sm font-semibold text-slate-500">Henüz klasör / başlık bulunmuyor. Üstteki alandan ilk klasörü ekleyebilirsiniz.</div>

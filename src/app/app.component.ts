@@ -168,6 +168,7 @@ type GorevBagliDosyaSecenegi = {
 };
 
 type KlasorSiralamaTipi = 'olusturma' | 'ad';
+type KlasorDosyaKaydi = GorevBagliDosyaSecenegi & { etiket: string };
 
 type KlasorListeKaydi = {
   ad: string;
@@ -347,6 +348,9 @@ type UygulamaGezinmeDurumu = {
   muhasebeArama: string;
   muhasebeFiltre: string;
   muhasebeGorunum?: 'normal' | 'gizlenen' | 'tumu';
+  acikArsivKlasoru?: string | null;
+  klasorDosyaArama?: string;
+  klasorSiralama?: KlasorSiralamaTipi;
   aktifIliskiSekmesi: 'Müvekkil' | 'Şirketler' | 'Borçlular' | 'Diğer';
   iliskiGorunumModu: 'kart' | 'liste';
   iliskiArama: string;
@@ -419,6 +423,8 @@ export class AppComponent implements OnInit {
   arsivKlasorleri: string[] = [...this.varsayilanArsivKlasorleri];
   yeniArsivKlasoru = '';
   klasorSiralama: KlasorSiralamaTipi = 'olusturma';
+  acikArsivKlasoru: string | null = null;
+  klasorDosyaArama = '';
   duzenlenenKlasorAdi: string | null = null;
   duzenlenenKlasorYeniAdi = '';
   aktifSablonSekmesi: 'avukatlik' | 'arabuluculuk' = 'avukatlik';
@@ -735,6 +741,8 @@ export class AppComponent implements OnInit {
           this.uyapTopluAktarimOkunuyor = false;
           this.arsivKlasorleri = [...this.varsayilanArsivKlasorleri];
           this.yeniArsivKlasoru = '';
+          this.acikArsivKlasoru = null;
+          this.klasorDosyaArama = '';
           const kayitliMobilGorunumBoyutu = this.mobilGorunumBoyutuLocalYukle();
           const kayitliSolMenuDarMi = this.solMenuDarMiLocalYukle();
           this.solMenuDarMi = kayitliSolMenuDarMi;
@@ -2194,6 +2202,9 @@ export class AppComponent implements OnInit {
       muhasebeArama: this.muhasebeArama,
       muhasebeFiltre: this.muhasebeFiltre,
       muhasebeGorunum: this.muhasebeGorunum,
+      acikArsivKlasoru: this.acikArsivKlasoru,
+      klasorDosyaArama: this.klasorDosyaArama,
+      klasorSiralama: this.klasorSiralama,
       aktifIliskiSekmesi: this.aktifIliskiSekmesi,
       iliskiGorunumModu: this.iliskiGorunumModu,
       iliskiArama: this.iliskiArama,
@@ -2264,6 +2275,9 @@ export class AppComponent implements OnInit {
     this.muhasebeArama = durum.muhasebeArama;
     this.muhasebeFiltre = durum.muhasebeFiltre;
     this.muhasebeGorunum = durum.muhasebeGorunum || 'normal';
+    this.acikArsivKlasoru = this.getArsivKlasorSecenekleri().find(ad => this.metinEsit(ad, durum.acikArsivKlasoru || '')) || null;
+    this.klasorDosyaArama = this.acikArsivKlasoru ? durum.klasorDosyaArama || '' : '';
+    this.klasorSiralama = durum.klasorSiralama || 'olusturma';
     this.aktifIliskiSekmesi = durum.aktifIliskiSekmesi;
     this.iliskiGorunumModu = durum.iliskiGorunumModu;
     this.iliskiArama = durum.iliskiArama;
@@ -3909,6 +3923,47 @@ export class AppComponent implements OnInit {
     return sayilar.davaSayisi + sayilar.icraSayisi + sayilar.arabuluculukSayisi;
   }
 
+  klasorIceriginiAcKapat(ad: string) {
+    const klasor = this.getArsivKlasorSecenekleri().find(kayit => this.metinEsit(kayit, ad));
+    if (!klasor) return;
+    this.acikArsivKlasoru = this.metinEsit(this.acikArsivKlasoru || '', klasor) ? null : klasor;
+    this.klasorDosyaArama = '';
+  }
+
+  get acikKlasorDosyalari(): KlasorDosyaKaydi[] {
+    if (!this.acikArsivKlasoru) return [];
+    const eslesir = (dosya: DavaDosyasi | IcraDosyasi | ArabuluculukDosyasi) => this.metinEsit(dosya.arsivYeri, this.acikArsivKlasoru!);
+    return [
+      ...this.davalar.filter(eslesir).map(dosya => ({
+        ...this.ofisGoreviDosyaSecenegiOlustur('dava', dosya),
+        baslik: this.belgeCiktiDavaDosyaNoMetni(dosya) || 'Dosya numarası girilmemiş', etiket: davaTurEtiketi(dosya)
+      })),
+      ...this.icralar.filter(eslesir).map(dosya => ({ ...this.ofisGoreviDosyaSecenegiOlustur('icra', dosya), etiket: 'İcra' })),
+      ...this.arabuluculukDosyalar.filter(eslesir).map(dosya => ({ ...this.ofisGoreviDosyaSecenegiOlustur('arabuluculuk', dosya), etiket: 'Arabuluculuk' }))
+    ].sort((a, b) => a.baslik.localeCompare(b.baslik, 'tr-TR', { numeric: true }));
+  }
+
+  get filtrelenmisKlasorDosyalari() {
+    const kelimeler = this.klasorDosyaArama.trim().toLocaleLowerCase('tr-TR').split(/\s+/).filter(Boolean);
+    return this.acikKlasorDosyalari.filter(kayit => {
+      const metin = `${this.ofisGoreviDosyaAramaMetni(kayit)} ${kayit.etiket} ${kayit.dosya.durum || ''}`.toLocaleLowerCase('tr-TR');
+      return kelimeler.every(kelime => metin.includes(kelime));
+    });
+  }
+
+  klasorDosyasinaGit(kayit: KlasorDosyaKaydi) {
+    if (this.aktifSayfa !== 'klasorler' || !this.acikArsivKlasoru) return;
+    // Re-resolve the record so moved or deleted files cannot open stale data.
+    const guncel = this.acikKlasorDosyalari.find(dosya => dosya.tur === kayit.tur && dosya.id === kayit.id);
+    if (!guncel) {
+      this.bildirimGoster('error', 'Dosya bu klasörde bulunamadı', 'Dosya taşınmış veya silinmiş olabilir. Güncel listeden yeniden seçin.');
+      return;
+    }
+    if (guncel.tur === 'dava') this.detayaGit(guncel.dosya as DavaDosyasi);
+    else if (guncel.tur === 'icra') this.icraDetayinaGit(guncel.dosya as IcraDosyasi);
+    else this.arabuluculukDetayinaGit(guncel.dosya as ArabuluculukDosyasi);
+  }
+
   klasorDuzenleBaslat(ad: string) {
     this.duzenlenenKlasorAdi = ad;
     this.duzenlenenKlasorYeniAdi = ad;
@@ -3966,6 +4021,7 @@ export class AppComponent implements OnInit {
     }
 
     this.klasorDuzenlemeIptal();
+    if (this.metinEsit(this.acikArsivKlasoru || '', eskiAd)) this.acikArsivKlasoru = yeniAd;
     this.bildirimGoster('success', 'Klasör adı güncellendi', `${eskiAd} klasörü ${yeniAd} olarak kaydedildi.`);
     this.cdr.detectChanges();
   }
@@ -3986,6 +4042,10 @@ export class AppComponent implements OnInit {
     }
 
     if (this.metinEsit(this.duzenlenenKlasorAdi || '', ad)) this.klasorDuzenlemeIptal();
+    if (this.metinEsit(this.acikArsivKlasoru || '', ad)) {
+      this.acikArsivKlasoru = null;
+      this.klasorDosyaArama = '';
+    }
     this.bildirimGoster('success', 'Klasör silindi', `${ad} klasör listesinden kaldırıldı.`);
   }
 

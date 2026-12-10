@@ -85,6 +85,22 @@ AppComponent.prototype.ngOnInit = function () {
     this.arabuluculukFormAc(this.seciliArabuluculuk);
     document.title = 'YEREL TEST - Ortak Arabuluculuk Tarihi';
   }
+  if (new URLSearchParams(location.search).has('klasorler')) {
+    this.aktifSayfa = 'klasorler';
+    this.solMenuDarMi = true;
+    this.arsivKlasorleri = ['Karışık Klasör', 'Boş Klasör'];
+    this.davalar[0].arsivYeri = 'Karışık Klasör';
+    this.davalar.push({ id: 1002, dosyaTuru: 'hukuk', mahkeme: 'Örnek Hukuk Mahkemesi', dosyaNo: '2026/456',
+      dosyaNumaralari: [{ tur: 'ESAS', no: '2026/456' }, { tur: 'KARAR', no: '2026/789' }],
+      muvekkil: 'Deniz Öztürk (Örnek)', karsiTaraf: 'Örnek Şirket', konu: 'Alacak', durum: 'Kapalı', arsivYeri: 'Karışık Klasör' });
+    this.icralar = [{ id: 1001, icraDairesi: 'Örnek İcra Dairesi', dosyaNo: '2026/55', durum: 'Açık',
+      muvekkil: 'Örnek Alacaklı', takipTarihi: '2026-12-09',
+      alacakli: 'Örnek Alacaklı', borclu: 'Örnek Borçlu', arsivYeri: 'Karışık Klasör' }];
+    this.arabuluculukDosyalar = [{ id: 1001, buroNo: '2026/66', arabuluculukNo: '2026/77', buro: 'Örnek Büro',
+      basvuruTuru: 'İhtiyari', uyusmazlikTuru: 'Ticari', durum: 'Müzakere', arsivYeri: 'Karışık Klasör',
+      taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }] }];
+    document.title = 'YEREL TEST - Klasör İçeriği';
+  }
   const banner = document.createElement('div');
   banner.textContent = 'YEREL TEST: Örnek veriler. Firebase bağlantısı yok. Sayfa yenilenince sıfırlanır.';
   Object.assign(banner.style, { position: 'fixed', bottom: '0', left: '0', right: '0', zIndex: '99999', background: '#fef3c7', color: '#111827', padding: '6px', textAlign: 'center', fontSize: '12px' });
