@@ -545,6 +545,7 @@ export class AppComponent implements OnInit {
 
   davaFormAcik = false; icraFormAcik = false; arabuluculukFormAcik = false; muvekkilFormAcik = false; formModu: 'ekle' | 'duzenle' = 'ekle';
   islemGorenDava: Partial<DavaDosyasi> = {}; islemGorenIcra: Partial<IcraDosyasi> = {}; islemGorenArabuluculuk: Partial<ArabuluculukDosyasi> = {}; islemGorenMuvekkil: Partial<Muvekkil> = {};
+  arabuluculukOrtakTarih = '';
   islemGorenIcraKapakHesabi: IcraKapakHesabi = this.bosIcraKapakHesabi();
   readonly icraKapakMuhasebeKalemSecenekleri: Array<{ kod: IcraKapakKalemiKodu; etiket: string }> = [
     { kod: 'asilAlacak', etiket: 'Asıl Alacak' },
@@ -6143,10 +6144,25 @@ export class AppComponent implements OnInit {
       this.arabuluculukUyusmazlikTuruDegisti(this.islemGorenArabuluculuk.uyusmazlikTuru as ArabuluculukDosyasi['uyusmazlikTuru']);
     }
     this.arabuluculukTarafAramalariniHazirla(this.islemGorenArabuluculuk.taraflar);
+    this.arabuluculukOrtakTarih = this.islemGorenArabuluculuk.buroyaBasvuruTarihi || this.islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi || this.islemGorenArabuluculuk.tutanakDuzenlemeTarihi || '';
     this.arabuluculukFormAcik = true;
+  }
+  get arabuluculukOrtakTarihUygulanabilir() {
+    const tarih = this.gunBazliTarihOlustur(this.arabuluculukOrtakTarih);
+    return !!tarih && this.gunBazliIsoTarih(tarih) === this.arabuluculukOrtakTarih;
+  }
+  arabuluculukOrtakTarihiUygula() {
+    if (!this.arabuluculukFormAcik || !this.arabuluculukOrtakTarihUygulanabilir) return;
+    this.islemGorenArabuluculuk = {
+      ...this.islemGorenArabuluculuk,
+      buroyaBasvuruTarihi: this.arabuluculukOrtakTarih,
+      arabulucuGorevlendirmeTarihi: this.arabuluculukOrtakTarih,
+      tutanakDuzenlemeTarihi: this.arabuluculukOrtakTarih
+    };
   }
   arabuluculukFormKapat() {
     this.arabuluculukFormAcik = false;
+    this.arabuluculukOrtakTarih = '';
     this.arabuluculukBasvuruKonusuOtomatikMi = false;
     this.arabuluculukMuvekkilDropdownAcik = false;
     this.arabuluculukMuvekkilArama = '';

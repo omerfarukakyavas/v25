@@ -5953,18 +5953,28 @@
                   <label class="mb-1 block text-[13px] font-black uppercase tracking-[0.08em] text-slate-900">Anlaşma Şartları</label>
                   <textarea [(ngModel)]="islemGorenArabuluculuk.anlasmaSartlari" rows="4" [attr.placeholder]="'Tarafların hangi şartlarda anlaştığını yazın. Bu metin Google Docs içinde {{ANLASMA_SARTLARI}} yer tutucusuna aktarılır.'" class="w-full resize-y px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white"></textarea>
                 </div>
+                <div class="mt-4 rounded-xl border border-purple-200 bg-purple-50/60 p-3">
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div class="min-w-0 flex-1">
+                      <label for="arabuluculuk-ortak-tarih" class="mb-1 block text-xs font-bold text-slate-900">Ortak tarih</label>
+                      <input id="arabuluculuk-ortak-tarih" [(ngModel)]="arabuluculukOrtakTarih" type="date" aria-describedby="arabuluculuk-ortak-tarih-aciklama" class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none">
+                    </div>
+                    <button type="button" (click)="arabuluculukOrtakTarihiUygula()" [disabled]="!arabuluculukOrtakTarihUygulanabilir" class="shrink-0 rounded-lg bg-purple-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50">Üçüne de uygula</button>
+                  </div>
+                  <p id="arabuluculuk-ortak-tarih-aciklama" class="mt-2 text-xs text-slate-600">Başvuru, görevlendirme ve tutanak tarihlerini seçtiğiniz tarihle değiştirir. Sonradan ayrı ayrı düzenleyebilirsiniz; dosyayı kaydedene kadar kalıcı olmaz.</p>
+                </div>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   <div>
-                    <label class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Arabuluculuk Bürosuna Başvuru Tarihi <span class="text-red-500">*</span></label>
-                    <input [(ngModel)]="islemGorenArabuluculuk.buroyaBasvuruTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
+                    <label for="arabuluculuk-basvuru-tarihi" class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Arabuluculuk Bürosuna Başvuru Tarihi <span class="text-red-500">*</span></label>
+                    <input id="arabuluculuk-basvuru-tarihi" [(ngModel)]="islemGorenArabuluculuk.buroyaBasvuruTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
                   </div>
                   <div>
-                    <label class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Arabulucunun Görevlendirildiği Tarih <span class="text-red-500">*</span></label>
-                    <input [(ngModel)]="islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
+                    <label for="arabuluculuk-gorevlendirme-tarihi" class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Arabulucunun Görevlendirildiği Tarih <span class="text-red-500">*</span></label>
+                    <input id="arabuluculuk-gorevlendirme-tarihi" [(ngModel)]="islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
                   </div>
                   <div>
-                    <label class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Tutanağın Düzenlendiği Tarih</label>
-                    <input [(ngModel)]="islemGorenArabuluculuk.tutanakDuzenlemeTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
+                    <label for="arabuluculuk-tutanak-tarihi" class="mb-1 flex min-h-[2.5rem] items-end text-xs font-bold uppercase text-slate-500">Tutanağın Düzenlendiği Tarih</label>
+                    <input id="arabuluculuk-tutanak-tarihi" [(ngModel)]="islemGorenArabuluculuk.tutanakDuzenlemeTarihi" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
                   </div>
                 </div>
                   </div>

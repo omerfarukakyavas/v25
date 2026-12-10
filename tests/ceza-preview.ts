@@ -70,6 +70,21 @@ AppComponent.prototype.ngOnInit = function () {
       taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }], vekaletUcreti: 12000, hizmetUcretiStopajli: true }];
     document.title = 'YEREL TEST - Alacak Takibi';
   }
+  if (new URLSearchParams(location.search).has('arabuluculuk-tarih')) {
+    this.muvekkiller = [{ id: 1, adSoyad: 'Örnek Başvurucu', tip: 'Müvekkil' }] as Muvekkil[];
+    this.arabuluculukDosyalar = [{
+      id: 2001, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek Büro',
+      basvuruTuru: 'Dava Şartı', uyusmazlikTuru: 'Ticari', durum: 'Müzakere', muvekkilId: 1,
+      buroyaBasvuruTarihi: '2026-11-30', arabulucuGorevlendirmeTarihi: '2026-12-01', tutanakDuzenlemeTarihi: '',
+      toplantiTarihi: '2026-12-15', toplantiSaati: '14:00',
+      taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }],
+      finansalIslemler: [], evraklar: []
+    }];
+    this.seciliArabuluculuk = this.arabuluculukDosyalar[0];
+    this.aktifSayfa = 'arabuluculukDetay';
+    this.arabuluculukFormAc(this.seciliArabuluculuk);
+    document.title = 'YEREL TEST - Ortak Arabuluculuk Tarihi';
+  }
   const banner = document.createElement('div');
   banner.textContent = 'YEREL TEST: Örnek veriler. Firebase bağlantısı yok. Sayfa yenilenince sıfırlanır.';
   Object.assign(banner.style, { position: 'fixed', bottom: '0', left: '0', right: '0', zIndex: '99999', background: '#fef3c7', color: '#111827', padding: '6px', textAlign: 'center', fontSize: '12px' });
