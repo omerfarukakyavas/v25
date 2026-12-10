@@ -11,6 +11,7 @@ import { GOOGLE_DOCS_CONFIG } from '../google-docs.config';
 import { MuvekkilPortalComponent } from './muvekkil-portal.component';
 import { CezaTarafFormComponent } from './ceza-taraf-form.component';
 import { IletisimKisiSeciciComponent } from './iletisim-kisi-secici.component';
+import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
 import { TakvimGorevFormuComponent } from './takvim-gorev-formu.component';
 import { takvimGorevHatasi, type TakvimGorevTaslagi } from './takvim-gorevi';
@@ -368,7 +369,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -423,6 +424,7 @@ export class AppComponent implements OnInit {
   arsivKlasorleri: string[] = [...this.varsayilanArsivKlasorleri];
   yeniArsivKlasoru = '';
   klasorSiralama: KlasorSiralamaTipi = 'olusturma';
+  arsivKlasorSecimSiralama: ArsivKlasorSiralama = this.arsivKlasorSecimSiralamaLocalYukle();
   acikArsivKlasoru: string | null = null;
   klasorDosyaArama = '';
   duzenlenenKlasorAdi: string | null = null;
@@ -3880,6 +3882,24 @@ export class AppComponent implements OnInit {
       ...this.mevcutDosyaArsivKlasorleri,
       secili || ''
     ]);
+  }
+
+  arsivKlasorSecimSiralamaLocalYukle(): ArsivKlasorSiralama {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('v25-arsiv-klasor-secim-siralama') === 'ad' ? 'ad' : 'olusturma';
+    } catch {
+      return 'olusturma';
+    }
+  }
+
+  arsivKlasorSecimSiralamasiniDegistir(siralama: ArsivKlasorSiralama) {
+    if (siralama !== 'ad' && siralama !== 'olusturma') return;
+    this.arsivKlasorSecimSiralama = siralama;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('v25-arsiv-klasor-secim-siralama', siralama);
+    } catch {
+      // Storage may be unavailable; sorting still works for the current session.
+    }
   }
 
   get klasorListeKayitlari(): KlasorListeKaydi[] {

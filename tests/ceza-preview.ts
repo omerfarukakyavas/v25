@@ -101,6 +101,23 @@ AppComponent.prototype.ngOnInit = function () {
       taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }] }];
     document.title = 'YEREL TEST - Klasör İçeriği';
   }
+  if (new URLSearchParams(location.search).has('klasor-secimi')) {
+    this.arsivKlasorleri = ['Masada', 'İcra 10', 'Çantada', 'Arabuluculuk 4', 'Işık', 'İcra 2'];
+    this.davalar[0].arsivYeri = 'Masada';
+    this.arabuluculukDosyalar = [{ id: 2001, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek Büro', muvekkilId: 1,
+      basvuruTuru: 'İhtiyari', uyusmazlikTuru: 'Ticari', durum: 'Müzakere', arsivYeri: 'Masada',
+      taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }] }];
+    this.icralar = [{ id: 3001, icraDairesi: 'Örnek İcra Dairesi', dosyaNo: '2026/789', muvekkilId: 1,
+      muvekkil: 'Örnek Alacaklı', alacakli: 'Örnek Alacaklı', borclu: 'Örnek Borçlu', durum: 'Aktif',
+      muvekkilRolu: 'Alacaklı', takipTipi: 'İlamsız', takipTarihi: '2026-12-10', arsivYeri: 'Masada' }];
+    this.seciliArabuluculuk = this.arabuluculukDosyalar[0];
+    this.aktifSayfa = 'arabuluculukDetay';
+    const tur = new URLSearchParams(location.search).get('klasor-secimi');
+    if (tur === 'dava') this.dosyaFormunuAc(this.davalar[0]);
+    else if (tur === 'icra') this.icraFormunuAc(this.icralar[0]);
+    else this.arabuluculukFormAc(this.seciliArabuluculuk);
+    document.title = 'YEREL TEST - Klasör Seçimi';
+  }
   const banner = document.createElement('div');
   banner.textContent = 'YEREL TEST: Örnek veriler. Firebase bağlantısı yok. Sayfa yenilenince sıfırlanır.';
   Object.assign(banner.style, { position: 'fixed', bottom: '0', left: '0', right: '0', zIndex: '99999', background: '#fef3c7', color: '#111827', padding: '6px', textAlign: 'center', fontSize: '12px' });
@@ -127,6 +144,7 @@ AppComponent.prototype.arabuluculukKaydetCloud = async function (dosya: Arabuluc
   if (this.seciliArabuluculuk?.id === copy.id) this.seciliArabuluculuk = copy;
   return true;
 };
+AppComponent.prototype.arsivKlasorleriKaydetCloud = async function () { return true; };
 tailwind.src = 'https://cdn.tailwindcss.com/3.4.17';
 document.head.appendChild(tailwind);
 bootstrapApplication(AppComponent);

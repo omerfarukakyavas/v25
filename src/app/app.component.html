@@ -5518,12 +5518,7 @@
                 }
                 <div class="mt-4">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Arşiv / Klasör Konumu (Opsiyonel)</label>
-                  <select [(ngModel)]="islemGorenDava.arsivYeri" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
-                    <option value="">Seçim yok</option>
-                    @for (klasor of getArsivKlasorSecenekleri(islemGorenDava.arsivYeri); track klasor) {
-                      <option [value]="klasor">{{ klasor }}</option>
-                    }
-                  </select>
+                  <app-arsiv-klasor-secici [secenekler]="getArsivKlasorSecenekleri(islemGorenDava.arsivYeri)" [(secili)]="islemGorenDava.arsivYeri" [siralama]="arsivKlasorSecimSiralama" (siralamaChange)="arsivKlasorSecimSiralamasiniDegistir($event)"></app-arsiv-klasor-secici>
                   <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input [(ngModel)]="yeniArsivKlasoru" type="text" placeholder="Yeni klasör / başlık adı" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-slate-50 focus:bg-white">
                     <button type="button" (click)="arsivKlasoruEkle('dava')" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Yeni Klasör Ekle</button>
@@ -5709,12 +5704,7 @@
               
                 <div class="mt-4">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Arşiv / Klasör Konumu (Opsiyonel)</label>
-                  <select [(ngModel)]="islemGorenIcra.arsivYeri" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
-                    <option value="">Seçim yok</option>
-                    @for (klasor of getArsivKlasorSecenekleri(islemGorenIcra.arsivYeri); track klasor) {
-                      <option [value]="klasor">{{ klasor }}</option>
-                    }
-                  </select>
+                  <app-arsiv-klasor-secici [secenekler]="getArsivKlasorSecenekleri(islemGorenIcra.arsivYeri)" [(secili)]="islemGorenIcra.arsivYeri" [siralama]="arsivKlasorSecimSiralama" (siralamaChange)="arsivKlasorSecimSiralamasiniDegistir($event)"></app-arsiv-klasor-secici>
                   <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input [(ngModel)]="yeniArsivKlasoru" type="text" placeholder="Yeni klasör / başlık adı" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-slate-50 focus:bg-white">
                     <button type="button" (click)="arsivKlasoruEkle('icra')" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Yeni Klasör Ekle</button>
@@ -6273,12 +6263,7 @@
                     <svg class="app-form-subaccordion__chevron h-4 w-4 shrink-0 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                   </summary>
                   <div class="border-t border-amber-100 bg-amber-50/30 p-4">
-                  <select [(ngModel)]="islemGorenArabuluculuk.arsivYeri" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
-                    <option value="">Seçim yok</option>
-                    @for (klasor of getArsivKlasorSecenekleri(islemGorenArabuluculuk.arsivYeri); track klasor) {
-                      <option [value]="klasor">{{ klasor }}</option>
-                    }
-                  </select>
+                  <app-arsiv-klasor-secici [secenekler]="getArsivKlasorSecenekleri(islemGorenArabuluculuk.arsivYeri)" [(secili)]="islemGorenArabuluculuk.arsivYeri" [siralama]="arsivKlasorSecimSiralama" (siralamaChange)="arsivKlasorSecimSiralamasiniDegistir($event)"></app-arsiv-klasor-secici>
                   <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input [(ngModel)]="yeniArsivKlasoru" type="text" placeholder="Yeni klasör / başlık adı" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-slate-50 focus:bg-white">
                     <button type="button" (click)="arsivKlasoruEkle('arabuluculuk')" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Yeni Klasör Ekle</button>
