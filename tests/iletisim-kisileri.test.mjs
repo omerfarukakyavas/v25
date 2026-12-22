@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { ChangeDetectorRef, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { iletisimKisileriniOlustur } from '../src/app/iletisim-kisileri.ts';
 import { IletisimKisiSeciciComponent } from '../src/app/iletisim-kisi-secici.component.ts';
+import { IletisimBaglantisiComponent } from '../src/app/iletisim-baglantisi.component.ts';
+import { uluslararasiTelefon, epostaBaglantisi } from '../src/app/iletisim-baglantilari.ts';
 import { AppComponent } from '../src/app/app.component.ts';
 
 globalThis.window = { location: { search: '', origin: 'http://localhost', href: 'http://localhost/' }, setTimeout, clearTimeout };
@@ -24,6 +26,70 @@ const arb = () => ({ id: 10, durum: 'Müzakere', taraflar: [
   { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket', muvekkilId: 3 },
   { id: 3, tip: 'Diğer Taraf', isim: 'İletişimi eksik kişi' }
 ] });
+
+test('WhatsApp opens a chat for mobile numbers; landlines use telephone links', () => {
+  for (const value of ['0500 000 00 01', '5000000001', '905000000001', '+90 (500) 000-00-01', '0090 500 000 00 01', '+90 (0) 500 000 00 01']) {
+    assert.equal(uluslararasiTelefon(value), '905000000001');
+  }
+  assert.equal(uluslararasiTelefon('+44 7700 900001'), '447700900001');
+  const card = new IletisimBaglantisiComponent();
+  card.telefon = '0500 000 00 01';
+  card.eposta = ' ornek+ofis@example.invalid ';
+  card.ngOnChanges();
+  assert.equal(card.satirlar[0].href, 'https://wa.me/905000000001');
+  assert.equal(card.satirlar[0].arama, 'tel:+905000000001');
+  assert.equal(card.satirlar[1].href, 'mailto:ornek%2Bofis@example.invalid');
+  card.telefon = '0 (212) 000 00 03';
+  card.eposta = '-';
+  card.ngOnChanges();
+  assert.equal(card.satirlar.length, 1);
+  assert.equal(card.satirlar[0].href, 'tel:+902120000003');
+  assert.equal(card.satirlar[0].arama, undefined);
+});
+
+test('invalid or ambiguous entries do not create outbound links', () => {
+  for (const value of ['-', '123', '05000000001 / 05000000002', '05000000001 dahili 2', '+90500000001', '05000000001?text=test']) {
+    assert.equal(uluslararasiTelefon(value), null);
+  }
+  for (const value of ['-', 'example.invalid', 'a@b.c?bcc=x@y.z', 'a@b.c\r\nCc:x@y.z', 'a@b.c,x@y.z', 'a..b@c.d']) {
+    assert.equal(epostaBaglantisi(value), null);
+  }
+  const a = app();
+  a.muvekkiller = [...kisiler, { ...kisiler[0], id: 5 }];
+  assert.equal(a.getDavaTarafGosterimBilgisi({ isim: kisiler[0].adSoyad }).telefon, '-');
+  assert.equal(a.getDavaTarafGosterimBilgisi({ isim: kisiler[0].adSoyad, muvekkilId: 999 }).eposta, '-');
+  assert.equal(a.bagliIletisimKaydi(2).eposta, kisiler[1].eposta);
+  assert.equal(a.ekIletisimTuru('Vergi No', '5000000001'), null);
+  assert.equal(a.ekIletisimTuru('Ek Telefon', '5000000001'), 'telefon');
+});
+
+test('relations can find an email-only contact without an ID number or phone', () => {
+  const a = app();
+  a.aktifIliskiSekmesi = 'Müvekkil';
+  a.muvekkiller = [kisiler[0], { id: 5, adSoyad: 'Örnek kişi', eposta: 'ornek@example.invalid' }];
+  a.iliskiArama = 'ORNEK@';
+  assert.deepEqual(a.filtrelenmisIliskiler.map(k => k.id), [5]);
+});
+
+test('copy uses the displayed value and reports clipboard errors', async (t) => {
+  const card = new IletisimBaglantisiComponent();
+  card.telefon = ' 0500 000 00 01 ';
+  card.ngOnChanges();
+  const before = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  t.after(() => {
+    card.ngOnDestroy();
+    if (before) Object.defineProperty(navigator, 'clipboard', before);
+    else delete navigator.clipboard;
+  });
+  let copied;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value; } } });
+  await card.kopyala(card.satirlar[0]);
+  assert.equal(copied, '0500 000 00 01');
+  assert.equal(card.kopya(), 'telefon');
+  navigator.clipboard.writeText = async () => { throw new Error('blocked'); };
+  await card.kopyala(card.satirlar[0]);
+  assert.equal(card.kopya(), 'hata');
+});
 
 test('mediation limits contacts to file parties and lawyers, prioritizes file values and does not mutate data', () => {
   const d = arb(); const before = structuredClone({ d, kisiler });

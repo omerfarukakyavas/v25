@@ -2856,7 +2856,7 @@
                   
                   <div class="flex-1 flex gap-3 w-full md:w-auto">
                     <div class="flex-1 relative">
-                      <input [(ngModel)]="iliskiArama" type="text" placeholder="İsim, TC/VKN veya telefon ara..." class="w-full pl-4 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm">
+                      <input [(ngModel)]="iliskiArama" type="text" placeholder="İsim, TC/VKN, telefon veya e-posta ara..." class="w-full pl-4 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm">
                     </div>
                     <select [(ngModel)]="iliskiFiltre" class="px-3 py-2.5 border border-slate-300 rounded-lg outline-none bg-white text-sm font-medium text-slate-700">
                       <option value="Tümü">Tümünü Göster</option><option value="Borclu">Sadece Borcu Olanlar</option><option value="Alacakli">Sadece Emaneti Olanlar</option>
@@ -2927,7 +2927,7 @@
                           </div>
                         }
                         <div class="p-5 space-y-3 text-sm flex-1">
-                          <div class="flex items-center gap-3 text-slate-600"><svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg><span>{{ muvekkil.telefon || '-' }}</span></div>
+                          <app-iletisim-baglantisi [telefon]="muvekkil.telefon" [eposta]="muvekkil.eposta"></app-iletisim-baglantisi>
                           <div class="flex items-start gap-3 text-slate-600"><svg class="w-4 h-4 text-slate-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg><span class="break-all">{{ getAdresGosterimMetni(muvekkil) }}</span></div>
                           @if(muvekkil.tip === 'Şirketler' && muvekkil.vergiDairesi) {
                             <div class="flex items-center gap-3 text-slate-600"><svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"></path></svg><span>VD: {{ muvekkil.vergiDairesi }}</span></div>
@@ -2937,8 +2937,12 @@
                               <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-1.5">Yetkililer</p>
                               @for (y of muvekkil.yetkililer; track y.id) {
                                 <div class="text-[11px] font-medium text-slate-600 mb-1 flex flex-col justify-between">
-                                  <div class="flex justify-between"><span>* {{ y.adSoyad }} <span class="text-slate-400">({{y.pozisyon || 'N/A'}})</span></span><span>{{y.telefon}}</span></div>
-                                  @if(y.eposta) { <div class="text-[9px] text-slate-400 pl-2.5">{{y.eposta}}</div> }
+                                  <div class="text-xs font-semibold text-slate-700">
+                                    {{ y.adSoyad }} @if (y.pozisyon) { <span class="text-slate-500">({{ y.pozisyon }})</span> }
+                                  </div>
+                                  @if (y.telefon || y.eposta) {
+                                    <app-iletisim-baglantisi class="max-w-xs" [telefon]="y.telefon" [eposta]="y.eposta"></app-iletisim-baglantisi>
+                                  }
                                 </div>
                               }
                             </div>
@@ -2958,7 +2962,11 @@
                                 @for (ek of muvekkil.ekKayitlar; track ek.id) {
                                   <div class="rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200">
                                     <p class="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">{{ ek.baslik }}</p>
-                                    <p class="mt-1 whitespace-pre-line break-words text-xs font-semibold text-slate-800">{{ ek.deger || '-' }}</p>
+                                    @switch (ekIletisimTuru(ek.baslik, ek.deger)) {
+                                      @case ('telefon') { <app-iletisim-baglantisi [telefon]="ek.deger"></app-iletisim-baglantisi> }
+                                      @case ('eposta') { <app-iletisim-baglantisi [eposta]="ek.deger"></app-iletisim-baglantisi> }
+                                      @default { <p class="mt-1 whitespace-pre-line break-words text-xs font-semibold text-slate-800">{{ ek.deger || '-' }}</p> }
+                                    }
                                   </div>
                                 }
                               </div>
@@ -2978,7 +2986,7 @@
                       <table class="w-full text-left border-collapse min-w-max">
                         <thead>
                           <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs font-semibold tracking-wider">
-                            <th class="p-5">Kişi / Kurum</th><th class="p-5">İletişim Bilgileri</th><th class="p-5">Banka ve IBAN</th><th class="p-5 text-right">Mali Durum</th><th class="p-5 text-right">İşlemler</th>
+                            <th class="p-5">Kişi / Kurum</th><th class="p-5">İletişim Bilgileri</th><th class="p-5">{{ aktifIliskiSekmesi === 'Şirketler' ? 'Yetkili / Banka' : 'Banka ve IBAN' }}</th><th class="p-5 text-right">Mali Durum</th><th class="p-5 text-right">İşlemler</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -2989,14 +2997,19 @@
                                 <div class="text-xs font-medium text-slate-500 mt-0.5">TC/VKN: {{ muvekkil.tcKimlik || '-' }} @if(muvekkil.tip==='Şirketler' && muvekkil.vergiDairesi) { | VD: {{muvekkil.vergiDairesi}} }</div>
                               </td>
                               <td class="p-5">
-                                <div class="text-sm text-slate-700">{{ muvekkil.telefon || '-' }}</div>
+                                <app-iletisim-baglantisi class="max-w-xs" [telefon]="muvekkil.telefon" [eposta]="muvekkil.eposta"></app-iletisim-baglantisi>
                                 <div class="text-xs text-slate-500 mt-0.5 max-w-[200px] truncate" title="{{ getAdresGosterimMetni(muvekkil, '') }}">{{ getAdresGosterimMetni(muvekkil, 'Adres yok') }}</div>
                               </td>
                               <td class="p-5 text-sm text-slate-600">
                                 @if (muvekkil.tip === 'Şirketler' && muvekkil.yetkililer && muvekkil.yetkililer.length > 0) {
                                   <div class="text-[10px] font-bold text-indigo-500 uppercase mb-0.5">Yetkililer</div>
                                   @for (y of muvekkil.yetkililer; track y.id) {
-                                    <div class="text-[10px] text-slate-500 truncate" title="{{y.adSoyad}} - {{y.telefon}}{{y.eposta ? ' - ' + y.eposta : ''}}">{{y.adSoyad}} ({{y.pozisyon}})</div>
+                                    <div class="text-xs font-semibold text-slate-700">
+                                      {{ y.adSoyad }} @if (y.pozisyon) { <span class="text-slate-500">({{ y.pozisyon }})</span> }
+                                    </div>
+                                    @if (y.telefon || y.eposta) {
+                                      <app-iletisim-baglantisi class="max-w-xs" [telefon]="y.telefon" [eposta]="y.eposta"></app-iletisim-baglantisi>
+                                    }
                                   }
                                 } @else {
                                   <div class="truncate max-w-[150px]" title="{{ muvekkil.bankaBilgileri }}">{{ muvekkil.bankaBilgileri || 'Banka bilgisi yok' }}</div>
@@ -3281,8 +3294,8 @@
                                      <summary class="cursor-pointer text-sm font-bold text-slate-900">{{ taraf.rol }} · {{ bilgi.isim }} {{ taraf.muvekkilMi ? '(Müvekkil)' : '' }}</summary>
                                      <dl class="mt-3 grid gap-3 sm:grid-cols-2 text-sm text-slate-900">
                                        <div><dt class="font-bold">TC / VKN</dt><dd>{{ bilgi.tcKimlikVergiNo }}</dd></div>
-                                       <div><dt class="font-bold">Telefon</dt><dd>{{ bilgi.telefon }}</dd></div>
-                                       <div class="sm:col-span-2"><dt class="font-bold">E-posta</dt><dd class="break-all">{{ bilgi.eposta }}</dd></div>
+                                       <div class="min-w-0"><dt class="font-bold">Telefon</dt><dd><app-iletisim-baglantisi [telefon]="bilgi.telefon"></app-iletisim-baglantisi></dd></div>
+                                       <div class="min-w-0 sm:col-span-2"><dt class="font-bold">E-posta</dt><dd><app-iletisim-baglantisi [eposta]="bilgi.eposta"></app-iletisim-baglantisi></dd></div>
                                        <div class="sm:col-span-2"><dt class="font-bold">Adres</dt><dd>{{ bilgi.adres }}</dd></div>
                                      </dl>
                                    </details>
@@ -3368,11 +3381,11 @@
                                      </div>
                                      <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Telefon</p>
-                                       <p class="mt-1 text-sm font-bold text-slate-800">{{ tarafBilgisi.telefon }}</p>
+                                       <app-iletisim-baglantisi class="mt-1" [telefon]="tarafBilgisi.telefon"></app-iletisim-baglantisi>
                                      </div>
                                      <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">E-Posta</p>
-                                       <p class="mt-1 text-sm font-bold text-slate-800 break-all">{{ tarafBilgisi.eposta }}</p>
+                                       <app-iletisim-baglantisi class="mt-1" [eposta]="tarafBilgisi.eposta"></app-iletisim-baglantisi>
                                      </div>
                                      <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vergi Dairesi</p>
@@ -3564,6 +3577,14 @@
                              }
                            </div>
                            <div class="col-span-2 sm:col-span-1"><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Arşiv / Klasör Konumu</p><p class="font-medium text-slate-800">{{ aktifDosya.arsivYeri || '-' }}</p></div>
+                           @for (kisi of aktifDosyaIletisimKisileri; track kisi.anahtar) {
+                             @if (kisi.telefonlar.length || kisi.epostalar.length) {
+                               <div class="col-span-2 min-w-0 sm:col-span-1">
+                                 <p class="text-xs font-bold text-slate-600">{{ kisi.rol }} · {{ kisi.kisi }}</p>
+                                 <app-iletisim-baglantisi [telefon]="kisi.telefonlar[0]" [eposta]="kisi.epostalar[0]"></app-iletisim-baglantisi>
+                               </div>
+                             }
+                           }
                            @if (aktifDosya.baglantiliDavaId) {
                              <div class="col-span-2 mt-2 flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="text-xs text-blue-700 font-bold uppercase tracking-wider mb-0.5">Bağlantılı Dava Dosyası</p><p class="font-bold text-slate-800">{{ getDavaNo(aktifDosya.baglantiliDavaId) }}</p></div><button (click)="davayaGitId(aktifDosya.baglantiliDavaId)" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-blue-700 sm:w-auto sm:py-1.5">Davaya Git</button></div>
                            }
@@ -3577,22 +3598,36 @@
                             <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Taraflar</p>
                             <div class="grid gap-3 lg:grid-cols-2">
                               @for (t of aktifDosya.taraflar; track t.id) {
+                                @let tarafKarti = bagliIletisimKaydi(t.muvekkilId);
+                                @let vekilKarti = bagliIletisimKaydi(t.vekilMuvekkilId);
                                 <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                                   <div class="flex items-start gap-2">
                                     <span [class]="t.tip === 'Başvurucu' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" class="shrink-0 rounded-full px-2 py-1 text-[9px] font-bold uppercase">{{t.tip}}</span>
                                     <div class="min-w-0">
-                                      <p class="text-sm font-semibold text-slate-800">{{t.isim}}</p>
+                                      <p class="text-sm font-semibold text-slate-800">{{ t.isim || tarafKarti?.adSoyad }}</p>
                                       <p class="mt-1 text-xs text-slate-500">{{ t.tcVergiNo || '-' }}</p>
                                     </div>
                                   </div>
                                   <div class="mt-3 grid gap-3 sm:grid-cols-2">
                                     <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vergi Dairesi</p><p class="mt-1 text-sm text-slate-700">{{ t.vergiDairesi || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Telefon</p><p class="mt-1 text-sm text-slate-700">{{ t.telefon || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">E-posta</p><p class="mt-1 text-sm text-slate-700 break-all">{{ t.eposta || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil</p><p class="mt-1 text-sm text-slate-700">{{ t.vekil || '-' }}</p></div>
+                                    <div class="min-w-0">
+                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Telefon</p>
+                                      <app-iletisim-baglantisi class="mt-1" [telefon]="t.telefon || tarafKarti?.telefon"></app-iletisim-baglantisi>
+                                    </div>
+                                    <div class="min-w-0">
+                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">E-posta</p>
+                                      <app-iletisim-baglantisi class="mt-1" [eposta]="t.eposta || tarafKarti?.eposta"></app-iletisim-baglantisi>
+                                    </div>
+                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil</p><p class="mt-1 text-sm text-slate-700">{{ t.vekil || vekilKarti?.adSoyad || '-' }}</p></div>
                                     <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil TCKN</p><p class="mt-1 text-sm text-slate-700">{{ t.vekilTckn || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil Telefon</p><p class="mt-1 text-sm text-slate-700">{{ t.vekilTelefon || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil E-posta</p><p class="mt-1 text-sm text-slate-700 break-all">{{ t.vekilEposta || '-' }}</p></div>
+                                    <div class="min-w-0">
+                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil Telefon</p>
+                                      <app-iletisim-baglantisi class="mt-1" [telefon]="t.vekilTelefon || vekilKarti?.telefon"></app-iletisim-baglantisi>
+                                    </div>
+                                    <div class="min-w-0">
+                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil E-posta</p>
+                                      <app-iletisim-baglantisi class="mt-1" [eposta]="t.vekilEposta || vekilKarti?.eposta"></app-iletisim-baglantisi>
+                                    </div>
                                     <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil Baro Bilgisi</p><p class="mt-1 text-sm text-slate-700">{{ t.vekilBaroBilgisi || '-' }}</p></div>
                                     <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Adres</p><p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ getAdresGosterimMetni(t) }}</p></div>
                                   </div>
@@ -3991,10 +4026,16 @@
                                             @if (kayit.telefon || kayit.eposta) {
                                               <div class="mt-4 grid gap-3 sm:grid-cols-2">
                                                 @if (kayit.telefon) {
-                                                  <div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Telefon</p><p class="mt-1 text-sm font-semibold text-slate-900">{{ kayit.telefon }}</p></div>
+                                                  <div class="min-w-0">
+                                                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Telefon</p>
+                                                    <app-iletisim-baglantisi class="mt-1" [telefon]="kayit.telefon"></app-iletisim-baglantisi>
+                                                  </div>
                                                 }
                                                 @if (kayit.eposta) {
-                                                  <div><p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">E-posta</p><p class="mt-1 text-sm font-semibold text-slate-900">{{ kayit.eposta }}</p></div>
+                                                  <div class="min-w-0">
+                                                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">E-posta</p>
+                                                    <app-iletisim-baglantisi class="mt-1" [eposta]="kayit.eposta"></app-iletisim-baglantisi>
+                                                  </div>
                                                 }
                                               </div>
                                             }

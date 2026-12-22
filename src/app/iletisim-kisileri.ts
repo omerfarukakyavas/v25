@@ -16,7 +16,7 @@ const temiz = (deger?: string) => {
 const isimAnahtari = (deger?: string) => temiz(deger).toLocaleLowerCase('tr-TR');
 const tekKayit = (kayitlar: Muvekkil[]) => kayitlar.length === 1 ? kayitlar[0] : undefined;
 
-function kayitBul(taraf: Partial<DavaTarafKaydi>, kisiler: Muvekkil[]) {
+export function kayitBul(taraf: Partial<DavaTarafKaydi>, kisiler: Muvekkil[]) {
   // Explicit identity wins. An ambiguous name or a stale ID must never borrow another person's details.
   if (taraf.muvekkilId != null) return tekKayit(kisiler.filter(k => k.id === taraf.muvekkilId));
   const tc = temiz(taraf.tcKimlikVergiNo);

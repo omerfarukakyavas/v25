@@ -11,12 +11,14 @@ import { GOOGLE_DOCS_CONFIG } from '../google-docs.config';
 import { MuvekkilPortalComponent } from './muvekkil-portal.component';
 import { CezaTarafFormComponent } from './ceza-taraf-form.component';
 import { IletisimKisiSeciciComponent } from './iletisim-kisi-secici.component';
+import { IletisimBaglantisiComponent } from './iletisim-baglantisi.component';
+import { epostaBaglantisi, uluslararasiTelefon } from './iletisim-baglantilari';
 import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
 import { TakvimGorevFormuComponent } from './takvim-gorev-formu.component';
 import { takvimGorevHatasi, type TakvimGorevTaslagi } from './takvim-gorevi';
 import { dosyaTakvimKronolojisi, sonrakiOturumHatasi, type SonrakiOturum, type TakvimTamamlamaIstegi } from './takvim-oturumlari';
-import { iletisimKisileriniOlustur, type IletisimKisiBilgisi } from './iletisim-kisileri';
+import { iletisimKisileriniOlustur, kayitBul as iletisimKaydiBul, type IletisimKisiBilgisi } from './iletisim-kisileri';
 import { evrakGoreviGecerliTarih, evrakGorevleriniListele } from './evrak-gorevleri';
 import { DAVA_DOSYA_TURLERI, cezaDosyasiMi, cezaFormHatasi, cezaTarafAlanlari, cezaTarafOzeti, davaAramaEslesir, davaDurumlari, davaTurEtiketi, sorusturmadanCezaTaslagi } from './ceza-dosyalari';
 import {
@@ -369,7 +371,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -3194,7 +3196,7 @@ export class AppComponent implements OnInit {
     const s = this.iliskiArama.toLowerCase();
     let filtrelenmis = this.muvekkiller.filter(m => {
       const tipKontrol = (m.tip || 'Müvekkil') === this.aktifIliskiSekmesi;
-      const aramaKontrol = m.adSoyad.toLowerCase().includes(s) || m.tcKimlik.toLowerCase().includes(s) || m.telefon.toLowerCase().includes(s);
+      const aramaKontrol = [m.adSoyad, m.tcKimlik, m.telefon, m.eposta].some(alan => alan?.toLowerCase().includes(s));
       const finans = this.hesaplaMuvekkilFinans(m.id);
       const filtreKontrol = this.iliskiFiltre === 'Tümü' || (this.iliskiFiltre === 'Borclu' && finans.kalanVekaletBorcu > 0) || (this.iliskiFiltre === 'Alacakli' && finans.emanetMasrafBakiyesi > 0);
       return tipKontrol && aramaKontrol && filtreKontrol;
@@ -5404,6 +5406,17 @@ export class AppComponent implements OnInit {
   iletisimNotuVarsayilanFormu(): Partial<IletisimNotu> {
     return { kisi: '', tarih: new Date().toISOString().split('T')[0], saat: '', yontem: 'Telefon Araması', telefon: '', eposta: '', notlar: '', baglantiUrl: '' };
   }
+  ekIletisimTuru(baslik: string, deger: string) {
+    if (!deger) return null;
+    if (epostaBaglantisi(deger)) return 'eposta';
+    if (/\b(tel|telefon|telefonu|cep|gsm|whatsapp|mobil)\b/i.test(baslik) && uluslararasiTelefon(deger)) return 'telefon';
+    return null;
+  }
+
+  bagliIletisimKaydi(muvekkilId?: number) {
+    return muvekkilId != null ? iletisimKaydiBul({ muvekkilId }, this.muvekkiller) : undefined;
+  }
+
   get aktifDosyaIletisimKisileri() {
     const kaynak = this.getAktifDosyaAjandaKaynak();
     if (!this.aktifDosya || (kaynak !== 'dava' && kaynak !== 'icra' && kaynak !== 'arabuluculuk')) return [];
@@ -10066,7 +10079,7 @@ export class AppComponent implements OnInit {
     return this.aktifDavaTarafDetayi.tur === 'davaci' ? 'Davacı' : 'Davalı';
   }
   getDavaTarafGosterimBilgisi(taraf?: DavaTarafKaydi | null) {
-    const bagliMuvekkil = this.davaTarafMuvekkilKaydiBul(taraf);
+    const bagliMuvekkil = taraf ? iletisimKaydiBul(taraf, this.muvekkiller) : undefined;
     const adres = this.adresBilesenleriniHazirla({
       adres: taraf?.adres || bagliMuvekkil?.adres,
       il: taraf?.il || bagliMuvekkil?.il,
@@ -10078,7 +10091,7 @@ export class AppComponent implements OnInit {
       tcKimlikVergiNo: this.duzMetinTrimle(taraf?.tcKimlikVergiNo || bagliMuvekkil?.tcKimlik) || '-',
       vergiDairesi: this.formatMetin(taraf?.vergiDairesi || bagliMuvekkil?.vergiDairesi) || '-',
       telefon: this.duzMetinTrimle(taraf?.telefon || bagliMuvekkil?.telefon) || '-',
-      eposta: this.epostaDegeriniTemizle(taraf?.eposta || bagliMuvekkil?.eposta) || '-',
+      eposta: this.duzMetinTrimle(taraf?.eposta || bagliMuvekkil?.eposta) || '-',
       adres: this.adresGosterimMetniOlustur(adres),
       bagliMuvekkil
     };

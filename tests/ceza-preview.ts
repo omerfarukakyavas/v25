@@ -32,9 +32,12 @@ AppComponent.prototype.ngOnInit = function () {
   }
   if (new URLSearchParams(location.search).has('iletisim')) {
     this.muvekkiller = [
-      { id: 1, adSoyad: 'Çağrı Şen (Örnek)', telefon: '0500 000 00 01', eposta: 'cagri@example.invalid' },
-      { id: 2, adSoyad: 'Av. Ece Işık (Örnek)', telefon: '0500 000 00 02', eposta: 'ece@example.invalid' }
-    ] as Muvekkil[];
+      { id: 1, tip: 'Müvekkil', adSoyad: 'Çağrı Şen (Örnek)', telefon: '0500 000 00 01', eposta: 'cagri@example.invalid', tcKimlik: '', adres: '', bankaBilgileri: '' },
+      { id: 2, tip: 'Diğer', adSoyad: 'Av. Ece Işık (Örnek)', telefon: '0500 000 00 02', eposta: 'ece@example.invalid', tcKimlik: '', adres: '', bankaBilgileri: '' },
+      { id: 3, tip: 'Şirketler', adSoyad: 'Örnek Şirket A.Ş.', telefon: '0 (212) 000 00 03', eposta: 'iletisim+ornek@example.invalid', tcKimlik: '', adres: '', bankaBilgileri: '',
+        yetkililer: [{ id: 1, adSoyad: 'Örnek Yetkili', pozisyon: 'Müdür', telefon: '+90 500 000 00 04', eposta: 'yetkili@example.invalid' }],
+        ekKayitlar: [{ id: 1, baslik: 'Ek telefon', deger: '0500 000 00 05' }] }
+    ];
     this.arabuluculukDosyalar = [{
       id: 2001, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek Büro', basvuruTuru: 'İhtiyari', uyusmazlikTuru: 'Ticari', durum: 'Müzakere',
       taraflar: [
