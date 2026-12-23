@@ -53,6 +53,8 @@ export interface ArabuluculukTaraf {
   vekilTelefon?: string;
   vekilEposta?: string;
   vekilBaroBilgisi?: string;
+  ekKayitlar?: MuvekkilEkKayit[];
+  vekilEkKayitlar?: MuvekkilEkKayit[];
 }
 
 export interface ArabuluculukTaksit {
@@ -302,6 +304,7 @@ export type DetaySekmesi = 'notlar' | 'iletisimNotlari' | 'muvekkilGorusmeleri' 
 
 export interface ArabuluculukDosyasi {
   sonuc?: ArabuluculukSonucu | '';
+  bakanlikTarifeYili?: number;
   buroyaBasvuruTarihi?: string;
   arabulucuGorevlendirmeTarihi?: string;
   tutanakDuzenlemeTarihi?: string;

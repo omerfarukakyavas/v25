@@ -1,0 +1,59 @@
+<section class="rounded-xl border border-slate-200 bg-white text-sm text-slate-900 shadow-sm">
+  <button type="button" class="flex w-full items-center justify-between gap-3 rounded-xl p-4 text-left hover:bg-slate-50"
+          [attr.aria-expanded]="acik" (click)="acik = !acik">
+    <span>
+      <span class="block font-black">Arabuluculuk ücret tarifesi</span>
+      <span class="mt-1 block text-xs text-slate-600">Adalet Bakanlığı · {{ degisti ? 'Kaydedilmemiş değişiklikler' : kayitliYillar.join(', ') || 'Henüz tarife yok' }}</span>
+    </span>
+    <span class="flex items-center gap-1 text-xs font-bold text-purple-800">
+      {{ acik ? 'Kapat' : 'Düzenle' }}
+      <svg class="h-4 w-4" [class.rotate-180]="acik" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </span>
+  </button>
+  @if (acik) {
+    <div class="space-y-4 border-t border-slate-200 p-4">
+      <p class="text-xs leading-5 text-slate-600">Dava şartı dosyalarında Anlaşamama veya Vazgeçme sonucu için KDV dâhil toplam brüt ücreti girin. Kayıtlı dosya ücretleri geriye dönük değişmez.</p>
+      <fieldset [disabled]="degisti || kaydediliyor" class="flex flex-wrap items-end gap-3 disabled:opacity-75">
+        <label class="block w-28 text-xs font-bold">Tarife yılı
+          <input type="number" min="1900" max="9999" [(ngModel)]="yil" (ngModelChange)="yukle()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        </label>
+        <label class="block min-w-0 grow text-xs font-bold">Uyuşmazlık türü
+          <select [(ngModel)]="tur" (ngModelChange)="yukle()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            @for (t of turler; track t) { <option [value]="t">{{ t }}</option> }
+          </select>
+        </label>
+      </fieldset>
+      @if (yilGecerli) {
+        <fieldset [disabled]="kaydediliyor" class="space-y-2">
+          <div class="grid grid-cols-[1fr_1fr_2fr_2rem] items-center gap-2 text-xs font-bold text-slate-700">
+            <span>En az</span><span>En çok</span><span>Brüt ücret (₺)</span>
+          </div>
+          @for (satir of satirlar; track satir; let i = $index) {
+            <div class="grid grid-cols-[1fr_1fr_2fr_2rem] items-center gap-2">
+              <input type="number" min="2" [attr.aria-label]="'En az taraf, satır ' + (i+1)" [(ngModel)]="satir.enAz" (ngModelChange)="degisiklik()" class="min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 py-2">
+              <input type="number" min="2" placeholder="∞" [attr.aria-label]="'En çok taraf, satır ' + (i+1)" [(ngModel)]="satir.enCok" (ngModelChange)="degisiklik()" class="min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 py-2">
+              <input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Tutar" [attr.aria-label]="'Brüt ücret, satır ' + (i+1)" [(ngModel)]="satir.tutar" (ngModelChange)="degisiklik()" class="min-w-0 w-full rounded-lg border border-slate-300 bg-white px-2 py-2">
+              <button type="button" (click)="sil(i)" [attr.aria-label]="'Aralığı sil, satır ' + (i+1)" class="rounded-lg py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Sil</button>
+            </div>
+          }
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" (click)="ekle()" class="py-2 text-xs font-bold text-purple-800">+ Aralık ekle</button>
+            <span class="text-xs text-slate-600">Üst sınır boşsa sınırsızdır. Ücreti boş satırlar kaydedilmez.</span>
+          </div>
+        </fieldset>
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-3">
+          @if (degisti) {
+            <button type="button" [disabled]="kaydediliyor" (click)="yukle()" class="text-xs font-bold text-slate-600">Vazgeç</button>
+          }
+          <button type="button" [disabled]="!degisti || kaydediliyor" (click)="uygula()" class="rounded-lg bg-purple-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            {{ kaydediliyor ? 'Kaydediliyor...' : 'Tarifeyi Kaydet' }}
+          </button>
+        </div>
+      } @else {
+        <p class="text-xs text-amber-800">Dört haneli bir yıl girin.</p>
+      }
+      @if (hata) { <p role="alert" class="text-xs font-semibold text-rose-700">{{ hata }}</p> }
+      @if (mesaj) { <p role="status" class="text-xs font-semibold text-emerald-800">{{ mesaj }}</p> }
+    </div>
+  }
+</section>

@@ -3,6 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from '../src/app/app.component';
 import type { ArabuluculukDosyasi, DavaDosyasi, Muvekkil, OfisGorevi } from '../src/app.models';
 import type { User } from 'firebase/auth';
+import type { TarifeSatiri } from '../src/app/arabuluculuk-tarife';
 
 AppComponent.prototype.ngOnInit = function () {
   this.authInitialized = true;
@@ -73,7 +74,8 @@ AppComponent.prototype.ngOnInit = function () {
       taraflar: [{ id: 1, tip: 'Başvurucu', isim: 'Örnek Başvurucu' }, { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket' }], vekaletUcreti: 12000, hizmetUcretiStopajli: true }];
     document.title = 'YEREL TEST - Alacak Takibi';
   }
-  if (new URLSearchParams(location.search).has('arabuluculuk-tarih')) {
+  const tarifeTesti = new URLSearchParams(location.search).has('tarife');
+  if (tarifeTesti || new URLSearchParams(location.search).has('arabuluculuk-tarih')) {
     this.muvekkiller = [{ id: 1, adSoyad: 'Örnek Başvurucu', tip: 'Müvekkil' }] as Muvekkil[];
     this.arabuluculukDosyalar = [{
       id: 2001, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek Büro',
@@ -85,8 +87,19 @@ AppComponent.prototype.ngOnInit = function () {
     }];
     this.seciliArabuluculuk = this.arabuluculukDosyalar[0];
     this.aktifSayfa = 'arabuluculukDetay';
+    if (tarifeTesti) {
+      this.muvekkiller.push({ id: 2, adSoyad: 'T.C. Adalet Bakanlığı', tip: 'Şirketler', tcKimlik: '', telefon: '', eposta: '', adres: '', bankaBilgileri: '' });
+      this.seciliArabuluculuk.muvekkilId = 2;
+      this.seciliArabuluculuk.tutanakDuzenlemeTarihi = '2026-12-15';
+      this.tarifeDurumu = 'hazir';
+      Object.assign(this, {
+        arabuluculukTarifesiniKaydet: async (anahtar: string, satirlar: TarifeSatiri[]) => {
+          this.arabuluculukTarifeleri = { ...this.arabuluculukTarifeleri, [anahtar]: satirlar };
+        }
+      });
+    }
     this.arabuluculukFormAc(this.seciliArabuluculuk);
-    document.title = 'YEREL TEST - Ortak Arabuluculuk Tarihi';
+    document.title = tarifeTesti ? 'YEREL TEST - Tarife' : 'YEREL TEST - Ortak Arabuluculuk Tarihi';
   }
   if (new URLSearchParams(location.search).has('klasorler')) {
     this.aktifSayfa = 'klasorler';

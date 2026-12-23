@@ -2762,6 +2762,12 @@
                     </div>
                   </div>
 
+                  @if (tarifeDurumu === 'hazir') {
+                    <app-arabuluculuk-tarife class="block" [tarifeler]="arabuluculukTarifeleri" [kaydet]="arabuluculukTarifesiniKaydet" />
+                  } @else if (tarifeDurumu === 'hata') {
+                    <p role="alert" class="text-sm text-rose-700">Arabuluculuk ücret tarifesi yüklenemedi. Bağlantınızı kontrol edip sayfayı yenileyin.</p>
+                  }
+
                   <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                     <div class="relative min-w-0 sm:col-span-2 xl:col-span-1">
@@ -3596,42 +3602,15 @@
                            </div>
                           <div class="col-span-2">
                             <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Taraflar</p>
-                            <div class="grid gap-3 lg:grid-cols-2">
-                              @for (t of aktifDosya.taraflar; track t.id) {
-                                @let tarafKarti = bagliIletisimKaydi(t.muvekkilId);
-                                @let vekilKarti = bagliIletisimKaydi(t.vekilMuvekkilId);
-                                <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                                  <div class="flex items-start gap-2">
-                                    <span [class]="t.tip === 'Başvurucu' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" class="shrink-0 rounded-full px-2 py-1 text-[9px] font-bold uppercase">{{t.tip}}</span>
-                                    <div class="min-w-0">
-                                      <p class="text-sm font-semibold text-slate-800">{{ t.isim || tarafKarti?.adSoyad }}</p>
-                                      <p class="mt-1 text-xs text-slate-500">{{ t.tcVergiNo || '-' }}</p>
-                                    </div>
-                                  </div>
-                                  <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vergi Dairesi</p><p class="mt-1 text-sm text-slate-700">{{ t.vergiDairesi || '-' }}</p></div>
-                                    <div class="min-w-0">
-                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Telefon</p>
-                                      <app-iletisim-baglantisi class="mt-1" [telefon]="t.telefon || tarafKarti?.telefon"></app-iletisim-baglantisi>
-                                    </div>
-                                    <div class="min-w-0">
-                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">E-posta</p>
-                                      <app-iletisim-baglantisi class="mt-1" [eposta]="t.eposta || tarafKarti?.eposta"></app-iletisim-baglantisi>
-                                    </div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil</p><p class="mt-1 text-sm text-slate-700">{{ t.vekil || vekilKarti?.adSoyad || '-' }}</p></div>
-                                    <div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil TCKN</p><p class="mt-1 text-sm text-slate-700">{{ t.vekilTckn || '-' }}</p></div>
-                                    <div class="min-w-0">
-                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil Telefon</p>
-                                      <app-iletisim-baglantisi class="mt-1" [telefon]="t.vekilTelefon || vekilKarti?.telefon"></app-iletisim-baglantisi>
-                                    </div>
-                                    <div class="min-w-0">
-                                      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil E-posta</p>
-                                      <app-iletisim-baglantisi class="mt-1" [eposta]="t.vekilEposta || vekilKarti?.eposta"></app-iletisim-baglantisi>
-                                    </div>
-                                    <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vekil Baro Bilgisi</p><p class="mt-1 text-sm text-slate-700">{{ t.vekilBaroBilgisi || '-' }}</p></div>
-                                    <div class="sm:col-span-2"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Adres</p><p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ getAdresGosterimMetni(t) }}</p></div>
-                                  </div>
-                                </div>
+                            <div class="grid items-start gap-3 lg:grid-cols-2">
+                              @for (t of aktifDosya.taraflar; track aktifDosya.id + ':' + t.id) {
+                                <app-arabuluculuk-taraf-karti
+                                  [taraf]="t"
+                                  [tarafKarti]="bagliIletisimKaydi(t.muvekkilId)"
+                                  [vekilKarti]="bagliIletisimKaydi(t.vekilMuvekkilId)"
+                                  [adres]="getAdresGosterimMetni(t)"
+                                  [kaydet]="arabuluculukEkVeriKaydet">
+                                </app-arabuluculuk-taraf-karti>
                               }
                             </div>
                           </div>
@@ -6334,6 +6313,8 @@
                     <svg class="app-form-subaccordion__chevron h-4 w-4 shrink-0 text-purple-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                   </summary>
                   <div class="border-t border-purple-100 bg-purple-50/30 p-4">
+                @let tarife = arabuluculukFormTarifesi;
+                @let formUcreti = arabuluculukFormUcreti(tarife);
                 <div class="grid gap-4 md:grid-cols-2">
                 <div>
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Durum</label>
@@ -6342,15 +6323,52 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-purple-600 uppercase mb-1">KDV Dahil Brüt Ücret (₺)</label>
-                  <input [(ngModel)]="islemGorenArabuluculuk.vekaletUcreti" type="number" min="0" class="w-full px-3 py-2 border border-purple-200 bg-purple-50 rounded-lg outline-none">
+                  <label for="arabuluculuk-ucret" class="block text-xs font-bold text-purple-600 uppercase mb-1">KDV Dahil Brüt Ücret (₺)</label>
+                  <input id="arabuluculuk-ucret" [ngModel]="formUcreti" (ngModelChange)="arabuluculukUcretiYaz($event)" type="number" min="0" step="0.01" class="w-full px-3 py-2 border border-purple-200 bg-purple-50 rounded-lg outline-none">
                   <div class="mt-2 inline-flex rounded-xl border border-purple-200 bg-white p-1 shadow-sm">
                     <button type="button" (click)="islemGorenArabuluculuk.hizmetUcretiStopajli = false" [class]="!islemGorenArabuluculuk.hizmetUcretiStopajli ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'" class="rounded-lg px-3 py-1.5 text-[11px] font-black transition-colors">Stopajsız</button>
                     <button type="button" (click)="islemGorenArabuluculuk.hizmetUcretiStopajli = true" [class]="islemGorenArabuluculuk.hizmetUcretiStopajli ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'" class="rounded-lg px-3 py-1.5 text-[11px] font-black transition-colors">Stopajlı</button>
                   </div>
                 </div>
                 </div>
-                @if (getArabuluculukHizmetUcretiHesabi(islemGorenArabuluculuk); as hizmetFormHesabi) {
+                @if (tarife) {
+                  <section class="mt-4 space-y-3 rounded-xl border border-purple-200 bg-purple-50 p-3 text-xs leading-5 text-slate-800">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p class="font-black text-purple-900">Adalet Bakanlığı · {{ tarife.tur }} · {{ tarife.tarafSayisi }} taraf</p>
+                        <p>{{ tarife.yil }} tarifesi · {{ tarifeYiliSecimi ? 'Elle seçilen yıl' : tarife.tutanakYili ? 'Tutanak yılı' : 'Tutanak tarihi yok, bu yıl kullanılıyor' }}</p>
+                      </div>
+                      <label class="font-semibold">Ücret yılı
+                        <select [(ngModel)]="tarifeYiliSecimi" class="ml-1 rounded-lg border border-purple-200 bg-white px-2 py-2">
+                          <option [ngValue]="null">Otomatik</option>
+                          @for (yil of tarifeYillari; track yil) { <option [ngValue]="yil">{{ yil }}</option> }
+                        </select>
+                      </label>
+                    </div>
+                    <div role="status" class="flex flex-wrap items-center justify-between gap-2">
+                      @if (!tarife.uygunSonuc) {
+                        <p>Otomatik ücret yalnızca Anlaşamama veya Vazgeçme sonucunda uygulanır.</p>
+                      } @else if (tarife.tarafSayisi < 2) {
+                        <p>Otomatik ücret için en az iki tarafın adını girin. Vekiller sayılmaz.</p>
+                      } @else if (tarifeDurumu !== 'hazir') {
+                        <p>{{ tarifeDurumu === 'hata' ? 'Tarife yüklenemedi. Ücreti elle girebilirsiniz.' : 'Tarife yükleniyor...' }}</p>
+                      } @else if (tarife.tutar === null) {
+                        <p class="font-semibold text-amber-900">Eşleşen ücret yok. Tarifeyi düzenleyin veya ücreti elle girin.</p>
+                      } @else if (ucretManuel) {
+                        <p>Mevcut ücret korunuyor. Tarife: <strong>{{ formatPara(tarife.tutar) }}</strong></p>
+                        <button type="button" (click)="ucretManuel = false" class="rounded-lg bg-purple-700 px-3 py-2 font-bold text-white">Tarifeyi uygula</button>
+                      } @else {
+                        <p class="font-bold text-emerald-800">Tarifeden otomatik dolduruldu: {{ formatPara(tarife.tutar) }}</p>
+                        <button type="button" (click)="arabuluculukUcretiYaz(tarife.tutar)" class="rounded-lg border border-purple-200 bg-white px-3 py-2 font-bold text-purple-800">Elle gir</button>
+                      }
+                    </div>
+                    @if (tarifeDurumu === 'hazir' && tarife.tur) {
+                      <app-arabuluculuk-tarife #dosyaTarifeEditoru class="block" [ilkYil]="tarife.yil" [ilkTur]="tarife.tur"
+                        [tarifeler]="arabuluculukTarifeleri" [kaydet]="arabuluculukTarifesiniKaydet" />
+                    }
+                  </section>
+                }
+                @if (getArabuluculukHizmetUcretiHesabi(islemGorenArabuluculuk, formUcreti); as hizmetFormHesabi) {
                   <div class="mt-4 overflow-hidden rounded-2xl border border-purple-200 bg-white shadow-sm">
                     <div class="border-b border-purple-100 bg-purple-50/80 px-4 py-3">
                       <p class="text-[11px] font-black uppercase tracking-[0.16em] text-purple-800">Hizmet Ücreti Ön Hesabı</p>

@@ -17,6 +17,13 @@ export function uluslararasiTelefon(telefon: string): string | null {
   return ulkeKodlu && /^[1-9]\d{7,14}$/.test(rakamlar) ? rakamlar : null;
 }
 
+export function ekIletisimTuru(baslik: string, deger: string) {
+  if (!deger) return null;
+  if (epostaBaglantisi(deger)) return 'eposta';
+  if (/\b(tel|telefon|telefonu|cep|gsm|whatsapp|mobil)\b/i.test(baslik) && uluslararasiTelefon(deger)) return 'telefon';
+  return null;
+}
+
 export function epostaBaglantisi(eposta: string): string | null {
   const adres = eposta.trim();
   // Tek alıcı, ek başlık veya sorgu parametresi olmadan.

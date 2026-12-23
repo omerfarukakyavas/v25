@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border, #cbd5e1);
+  border-radius: .8rem;
+  background: white;
+  box-shadow: 0 2px 5px #0f172a08;
+  color: #172641;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+section { padding: .9rem 1rem; }
+.vekil { border-top: 2px solid #bfcced; background: #f2f5ff; }
+header, .ekle, .oneriler, .eylemler, .butonlar { display: flex; align-items: center; gap: .5rem; }
+header { align-items: baseline; }
+.rol {
+  flex: none;
+  padding: .25rem .5rem;
+  border-radius: .45rem;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: .68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.rol.diger { color: #9f1239; background: #ffe4e6; }
+.vekil .rol { color: #3730a3; background: #e0e7ff; }
+.bos { color: #52617b; font-size: .8rem; }
+dl > div {
+  display: grid;
+  grid-template-columns: 25% minmax(0, 1fr);
+  align-items: baseline;
+  gap: .5rem;
+  margin-top: .5rem;
+}
+dt { font-size: .76rem; font-weight: 700; color: #42526c; }
+dd, .deger { white-space: pre-line; }
+.ek { border-top: 1px dashed #cbd5e1; padding-top: .4rem; grid-template-columns: 25% minmax(0, 1fr) auto; }
+button {
+  cursor: pointer;
+  border-radius: .5rem;
+  min-height: 2rem;
+  font-size: .78rem;
+  font-weight: 700;
+  padding: .3rem .65rem;
+  color: #344866;
+}
+button:hover:not(:disabled) { background: #e2e8f0; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, input:focus, textarea:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
+svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eylemler { gap: .15rem; align-self: center; }
+.eylemler button { padding: .5rem; }
+.sil, [role=alert] { color: #b91c1c; }
+.ekle, .oneriler button { color: #244a93; border: 1px solid #c5d5ef; background: white; }
+.ekle { margin-top: .8rem; border-style: dashed; gap: .25rem; }
+form { margin-top: .75rem; padding: .8rem; border-radius: .75rem; background: white; border: 1px solid #b4c8ef; scroll-margin-block: 1rem 5.5rem; }
+fieldset { min-width: 0; }
+legend { font-weight: 700; }
+.oneriler { margin-top: .6rem; flex-wrap: wrap; gap: .35rem; }
+label, [role=alert] { display: block; margin-top: .6rem; font-size: .78rem; font-weight: 700; }
+input, textarea { display: block; width: 100%; border: 1px solid #b8c7de; border-radius: .5rem; padding: .5rem; margin-top: .2rem; font-size: .875rem; font-weight: 400; }
+textarea { resize: vertical; }
+.butonlar { margin-top: .75rem; justify-content: flex-end; }
+button.onay { background: #1e40af; color: white; padding-inline: 1rem; }
+button.onay:hover:not(:disabled) { background: #1e3a8a; }
+button.onay.sil { background: #b91c1c; }
+button.onay.sil:hover:not(:disabled) { background: #991b1b; }
+@container (max-width: 380px) {
+  section { padding: .8rem; }
+  dl > div, .ek { grid-template-columns: minmax(0, 1fr) auto; gap: .15rem; }
+  dd { grid-column: 1 / -1; }
+  .eylemler { grid-column: 2; grid-row: 1; }
+}
+@media (pointer: coarse) {
+  button { min-height: 2.5rem; }
+  .eylemler button { padding: .75rem; }
+  input, textarea { font-size: 1rem; }
+}

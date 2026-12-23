@@ -5,6 +5,7 @@ import { ChangeDetectorRef, createEnvironmentInjector, runInInjectionContext } f
 import { iletisimKisileriniOlustur } from '../src/app/iletisim-kisileri.ts';
 import { IletisimKisiSeciciComponent } from '../src/app/iletisim-kisi-secici.component.ts';
 import { IletisimBaglantisiComponent } from '../src/app/iletisim-baglantisi.component.ts';
+import { ArabuluculukTarafKartiComponent } from '../src/app/arabuluculuk-taraf-karti.component.ts';
 import { uluslararasiTelefon, epostaBaglantisi } from '../src/app/iletisim-baglantilari.ts';
 import { AppComponent } from '../src/app/app.component.ts';
 
@@ -26,6 +27,89 @@ const arb = () => ({ id: 10, durum: 'Müzakere', taraflar: [
   { id: 2, tip: 'Diğer Taraf', isim: 'Örnek Şirket', muvekkilId: 3 },
   { id: 3, tip: 'Diğer Taraf', isim: 'İletişimi eksik kişi' }
 ] });
+
+function mediationCard() {
+  const a = app();
+  a.aktifSayfa = 'arabuluculukDetay';
+  a.muvekkiller = structuredClone(kisiler);
+  a.seciliArabuluculuk = arb();
+  a.arabuluculukDosyalar = [a.seciliArabuluculuk];
+  const card = new ArabuluculukTarafKartiComponent();
+  card.taraf = a.seciliArabuluculuk.taraflar[0];
+  card.kaydet = a.arabuluculukEkVeriKaydet;
+  a.arabuluculukKaydetCloud = async file => {
+    a.seciliArabuluculuk = structuredClone(file);
+    a.arabuluculukDosyalar = [a.seciliArabuluculuk];
+    card.taraf = a.seciliArabuluculuk.taraflar[0];
+    return true;
+  };
+  return { a, card };
+}
+
+test('mediation extra fields stay with the correct party or lawyer and feed the contact picker', async () => {
+  const { a, card } = mediationCard();
+  const original = a.seciliArabuluculuk;
+  for (const [alan, baslik, deger] of [
+    ['ekKayitlar', ' Unvan ', ' Yönetim Kurulu Üyesi '],
+    ['ekKayitlar', 'Telefon', '0500 000 00 05'],
+    ['ekKayitlar', 'Telefon', '0500 000 00 06'],
+    ['ekKayitlar', 'E-posta', 'taraf@example.invalid'],
+    ['vekilEkKayitlar', 'Ofis telefonu', '0212 000 00 07'],
+    ['vekilEkKayitlar', 'Ek e-posta', 'vekil@example.invalid']
+  ]) {
+    card.formAc(alan);
+    Object.assign(card.taslak, { baslik, deger });
+    await card.onayla();
+    assert.equal(card.taslak, null);
+  }
+  assert.deepEqual(original, arb());
+  assert.deepEqual(a.muvekkiller, kisiler);
+  assert.deepEqual(a.seciliArabuluculuk.taraflar.slice(1), original.taraflar.slice(1));
+  assert.equal(card.taraf.ekKayitlar[0].baslik, 'Unvan');
+  assert.equal(card.taraf.ekKayitlar[0].deger, 'Yönetim Kurulu Üyesi');
+  const [party, lawyer] = a.aktifDosyaIletisimKisileri;
+  assert.deepEqual(party.telefonlar, ['05000000009', kisiler[0].telefon, '0500 000 00 05', '0500 000 00 06']);
+  assert.deepEqual(lawyer.telefonlar, [kisiler[1].telefon, '0212 000 00 07']);
+  assert.deepEqual(party.epostalar, [kisiler[0].eposta, 'taraf@example.invalid']);
+  assert.deepEqual(lawyer.epostalar, [kisiler[1].eposta, 'vekil@example.invalid']);
+  const [normalized] = a.arabuluculukTaraflariniHazirla([card.taraf]);
+  assert.deepEqual(normalized.ekKayitlar, card.taraf.ekKayitlar);
+  assert.deepEqual(normalized.vekilEkKayitlar, card.taraf.vekilEkKayitlar);
+});
+
+test('edit and confirmed deletion only affect the selected extra field, even with repeated headings', async () => {
+  const { card } = mediationCard();
+  card.taraf.ekKayitlar = [{ id: 1, baslik: 'Telefon', deger: '05000000005' }, { id: 2, baslik: 'Telefon', deger: '05000000006' }];
+  card.taraf.vekilEkKayitlar = [{ id: 1, baslik: 'Telefon', deger: '05000000007' }];
+  card.formAc('ekKayitlar', card.taraf.ekKayitlar[1]);
+  card.taslak.deger = '05000000008';
+  await card.onayla();
+  assert.equal(card.taraf.ekKayitlar[1].deger, '05000000008');
+  card.formAc('ekKayitlar', card.taraf.ekKayitlar[0], true);
+  assert.equal(card.taraf.ekKayitlar.length, 2);
+  await card.onayla();
+  assert.deepEqual(card.taraf.ekKayitlar.map(k => k.id), [2]);
+  assert.equal(card.taraf.vekilEkKayitlar[0].deger, '05000000007');
+});
+
+test('invalid, stale or failed edits preserve the draft without changing another record', async () => {
+  const { a, card } = mediationCard();
+  let writes = 0;
+  a.arabuluculukKaydetCloud = async () => { writes++; return false; };
+  card.formAc('vekilEkKayitlar');
+  await card.onayla();
+  assert.ok(card.hata);
+  assert.equal(writes, 0);
+  Object.assign(card.taslak, { baslik: 'Ofis', deger: 'İstanbul' });
+  await card.onayla();
+  assert.equal(card.taslak.deger, 'İstanbul');
+  assert.equal(card.taraf.vekilEkKayitlar, undefined);
+  assert.equal(writes, 1);
+  a.seciliArabuluculuk = { ...arb(), id: 20 };
+  await card.onayla();
+  assert.equal(writes, 1);
+  assert.equal(a.seciliArabuluculuk.taraflar[0].vekilEkKayitlar, undefined);
+});
 
 test('WhatsApp opens a chat for mobile numbers; landlines use telephone links', () => {
   for (const value of ['0500 000 00 01', '5000000001', '905000000001', '+90 (500) 000-00-01', '0090 500 000 00 01', '+90 (0) 500 000 00 01']) {

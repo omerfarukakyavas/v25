@@ -12,7 +12,10 @@ import { MuvekkilPortalComponent } from './muvekkil-portal.component';
 import { CezaTarafFormComponent } from './ceza-taraf-form.component';
 import { IletisimKisiSeciciComponent } from './iletisim-kisi-secici.component';
 import { IletisimBaglantisiComponent } from './iletisim-baglantisi.component';
-import { epostaBaglantisi, uluslararasiTelefon } from './iletisim-baglantilari';
+import { ekIletisimTuru } from './iletisim-baglantilari';
+import { ArabuluculukTarafKartiComponent, type EkVeriAlani } from './arabuluculuk-taraf-karti.component';
+import { ArabuluculukTarifeComponent } from './arabuluculuk-tarife.component';
+import { ArabuluculukTarifeleri, TarifeSatiri, UYUSMAZLIK_TURLERI, bakanlikTarifesi } from './arabuluculuk-tarife';
 import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
 import { TakvimGorevFormuComponent } from './takvim-gorev-formu.component';
@@ -61,6 +64,7 @@ import {
   KullaniciAyarlari,
   MobilGorunumBoyutu,
   Muvekkil,
+  MuvekkilEkKayit,
   MuvekkilGorusmeNotu,
   OfisGorevi,
   OfisGoreviBagliDosyaTuru,
@@ -371,7 +375,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -495,7 +499,13 @@ export class AppComponent implements OnInit {
   arabuluculukBasvuruTuruFiltresi: 'Tümü' | 'Dava Şartı' | 'İhtiyari' = 'Tümü';
   arabuluculukUyusmazlikTuruFiltresi = 'Tümü';
   readonly arabuluculukSonucSecenekleri: ArabuluculukSonucu[] = ['Anlaşma', 'Anlaşamama', 'Vazgeçme'];
-  readonly arabuluculukUyusmazlikTuruSecenekleri = ['Kira', 'İşçi İşveren', 'Ticari', 'Boşanma', 'Ortaklığın Giderilmesi', 'Tüketici'];
+  readonly arabuluculukUyusmazlikTuruSecenekleri = UYUSMAZLIK_TURLERI;
+  arabuluculukTarifeleri: ArabuluculukTarifeleri = {};
+  tarifeDurumu: 'bekliyor' | 'hazir' | 'hata' = 'bekliyor';
+  private tarifeDinlemeyiBirak?: () => void;
+  tarifeYiliSecimi: number | null = null;
+  ucretManuel = false;
+  @ViewChild('dosyaTarifeEditoru') dosyaTarifeEditoru?: ArabuluculukTarifeComponent;
   muhasebeArama = ''; muhasebeFiltre = 'Tümü';
   muhasebeGorunum: 'normal' | 'gizlenen' | 'tumu' = 'normal';
   alacakTakibiKaydediliyor = false;
@@ -730,6 +740,9 @@ export class AppComponent implements OnInit {
       const config = getFirebaseConfig();
       this.app = initializeApp(config); this.auth = getAuth(this.app); this.db = getFirestore(this.app);
       onAuthStateChanged(this.auth, (user: User | null) => {
+        this.tarifeDinlemeyiBirak?.();
+        this.arabuluculukTarifeleri = {};
+        this.tarifeDurumu = 'bekliyor';
         this.user = user; this.authInitialized = true;
         if (user) {
           this.googleCalendarAktarimlariniYukle();
@@ -1115,8 +1128,34 @@ export class AppComponent implements OnInit {
     return 'İşlem tamamlanamadı. Bilgileri kontrol edip tekrar deneyin.';
   }
 
+  private tarifeBelgesi(uid: string) {
+    return doc(this.db, 'artifacts', appId, 'users', uid, 'ayarlar', 'arabuluculukTarifeleri');
+  }
+
+  readonly arabuluculukTarifesiniKaydet = async (anahtar: string, satirlar: TarifeSatiri[]) => {
+    if (!this.user || this.tarifeDurumu !== 'hazir') throw new Error('Tarifeler yüklenemedi.');
+    const uid = this.user.uid;
+    await setDoc(this.tarifeBelgesi(uid), { [anahtar]: satirlar }, { merge: true });
+    if (this.user?.uid === uid) {
+      this.arabuluculukTarifeleri = { ...this.arabuluculukTarifeleri, [anahtar]: satirlar };
+      this.cdr.markForCheck();
+    }
+  };
+
   verileriDinle() {
     if (!this.user) return; this.yukleniyor = true;
+    const uid = this.user.uid;
+    this.tarifeDinlemeyiBirak = onSnapshot(this.tarifeBelgesi(uid), { includeMetadataChanges: true }, ds => {
+      if (this.user?.uid !== uid || ds.metadata.hasPendingWrites) return;
+      this.arabuluculukTarifeleri = (ds.data() || {}) as ArabuluculukTarifeleri;
+      this.tarifeDurumu = 'hazir';
+      this.cdr.detectChanges();
+    }, () => {
+      if (this.user?.uid !== uid) return;
+      this.tarifeDurumu = 'hata';
+      this.arabuluculukTarifeleri = {};
+      this.cdr.detectChanges();
+    });
     onSnapshot(collection(this.db, 'artifacts', appId, 'users', this.user.uid, 'davalar'), (sn: any) => {
       this.davalar = sn.docs.map((d: any) => ({ id: Number(d.id), ...d.data() })).sort((a: any, b: any) => b.id - a.id);
       if (this.seciliDava) this.seciliDava = this.davalar.find((d: any) => d.id === this.seciliDava!.id) || null;
@@ -5418,12 +5457,21 @@ export class AppComponent implements OnInit {
   iletisimNotuVarsayilanFormu(): Partial<IletisimNotu> {
     return { kisi: '', tarih: new Date().toISOString().split('T')[0], saat: '', yontem: 'Telefon Araması', telefon: '', eposta: '', notlar: '', baglantiUrl: '' };
   }
-  ekIletisimTuru(baslik: string, deger: string) {
-    if (!deger) return null;
-    if (epostaBaglantisi(deger)) return 'eposta';
-    if (/\b(tel|telefon|telefonu|cep|gsm|whatsapp|mobil)\b/i.test(baslik) && uluslararasiTelefon(deger)) return 'telefon';
-    return null;
-  }
+  readonly ekIletisimTuru = ekIletisimTuru;
+
+  readonly arabuluculukEkVeriKaydet = async (taraf: ArabuluculukTaraf, alan: EkVeriAlani, kayitlar: MuvekkilEkKayit[]) => {
+    const dosya = this.getAktifArabuluculukDosyasi();
+    if (!dosya || this.islemYapiyor || !dosya.taraflar.includes(taraf)) return false;
+
+    const taraflar = dosya.taraflar.map(t => t === taraf ? { ...t, [alan]: kayitlar } : t);
+    const baslik = alan === 'vekilEkKayitlar' ? 'Vekil ek bilgileri güncellendi' : 'Taraf ek bilgileri güncellendi';
+    const guncel = this.dosyayaIslemKaydiEkle({ ...dosya, taraflar }, 'dosya', baslik, taraf.isim);
+    const kaydedildi = await this.arabuluculukKaydetCloud(guncel, baslik);
+    if (kaydedildi && this.getAktifArabuluculukDosyasi() === dosya) {
+      this.seciliArabuluculuk = guncel;
+    }
+    return kaydedildi;
+  };
 
   bagliIletisimKaydi(muvekkilId?: number) {
     return muvekkilId != null ? iletisimKaydiBul({ muvekkilId }, this.muvekkiller) : undefined;
@@ -6223,7 +6271,31 @@ export class AppComponent implements OnInit {
     );
   }
 
+  get arabuluculukFormTarifesi() {
+    const dosya = this.islemGorenArabuluculuk;
+    const sayi = dosya.taraflar?.filter(t => t.isim?.trim() || this.secilenMuvekkilAd(t.muvekkilId)?.trim()).length ?? 0;
+    return bakanlikTarifesi(dosya, this.secilenMuvekkilAd(dosya.muvekkilId), sayi, this.arabuluculukTarifeleri, this.tarifeYiliSecimi);
+  }
+
+  get tarifeYillari() {
+    const yillar = Object.keys(this.arabuluculukTarifeleri).map(k => Number(k.split('_')[0]));
+    if (this.tarifeYiliSecimi) yillar.push(this.tarifeYiliSecimi);
+    return [...new Set([new Date().getFullYear(), ...yillar])].sort((a, b) => b - a);
+  }
+
+  arabuluculukFormUcreti(tarife = this.arabuluculukFormTarifesi) {
+    const girilen = this.islemGorenArabuluculuk.vekaletUcreti;
+    return this.ucretManuel ? girilen : tarife?.tutar ?? girilen;
+  }
+
+  arabuluculukUcretiYaz(tutar: number | null) {
+    this.ucretManuel = true;
+    this.islemGorenArabuluculuk.vekaletUcreti = tutar ?? undefined;
+  }
+
   arabuluculukFormAc(a?: ArabuluculukDosyasi) {
+    this.tarifeYiliSecimi = a?.bakanlikTarifeYili ?? null;
+    this.ucretManuel = !!a?.vekaletUcreti;
     this.formHata = '';
     this.yeniArsivKlasoru = '';
     this.arabuluculukBasvuruKonusuOtomatikMi = false;
@@ -6250,6 +6322,8 @@ export class AppComponent implements OnInit {
     }
     this.arabuluculukTarafAramalariniHazirla(this.islemGorenArabuluculuk.taraflar);
     this.arabuluculukOrtakTarih = this.islemGorenArabuluculuk.buroyaBasvuruTarihi || this.islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi || this.islemGorenArabuluculuk.tutanakDuzenlemeTarihi || '';
+    // Sonucu zaten girilmiş eski bir dosyayı açmak, sıfır ücreti de değiştirmesin.
+    if (a?.vekaletUcreti === 0 && this.arabuluculukFormTarifesi?.uygunSonuc) this.ucretManuel = true;
     this.arabuluculukFormAcik = true;
   }
   get arabuluculukOrtakTarihUygulanabilir() {
@@ -6321,6 +6395,15 @@ export class AppComponent implements OnInit {
     this.islemGorenArabuluculuk.taraflar.splice(i, 1);
   }
   async arabuluculukKaydet() {
+    if (this.dosyaTarifeEditoru?.degisti) {
+      this.formHata = 'Önce Durum ve Hizmet Ücreti bölümündeki tarifeyi kaydedin veya tarife değişikliklerinden vazgeçin.';
+      return;
+    }
+    const tarife = this.arabuluculukFormTarifesi;
+    if (!this.ucretManuel && tarife?.uygunSonuc && this.tarifeDurumu !== 'hazir') {
+      this.formHata = 'Tarife yüklenemedi. Lütfen tekrar deneyin veya hizmet ücretini elle girin.';
+      return;
+    }
     const t = this.arabuluculukTaraflariniHazirla(this.islemGorenArabuluculuk.taraflar);
     const isDavaSarti = this.islemGorenArabuluculuk.basvuruTuru === 'Dava Şartı';
     if ((isDavaSarti && !this.islemGorenArabuluculuk.buroNo) || !this.islemGorenArabuluculuk.arabuluculukNo || !this.islemGorenArabuluculuk.buro || !this.islemGorenArabuluculuk.buroyaBasvuruTarihi || !this.islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi || t.length === 0 || !this.islemGorenArabuluculuk.muvekkilId) { this.formHata = "Zorunlu alanları, büroya başvuru ve görevlendirme tarihlerini, taraf ismini ve Hesap Muhatabını doldurun."; return; }
@@ -6331,6 +6414,8 @@ export class AppComponent implements OnInit {
     this.arabuluculukOdemeAlanlariniHazirla(this.islemGorenArabuluculuk);
 
     const ortakOdemeAlanlari = {
+      vekaletUcreti: this.arabuluculukFormUcreti(tarife) || 0,
+      bakanlikTarifeYili: tarife ? this.tarifeYiliSecimi ?? undefined : undefined,
       anlasmaSartlari: this.islemGorenArabuluculuk.anlasmaSartlari || '',
       iseGirisTarihi: this.islemGorenArabuluculuk.iseGirisTarihi || '',
       istenCikisTarihi: this.islemGorenArabuluculuk.istenCikisTarihi || '',
@@ -6359,7 +6444,7 @@ export class AppComponent implements OnInit {
     };
 
     if (this.formModu === 'ekle') {
-      let y: ArabuluculukDosyasi = { id: Date.now(), buroNo: this.islemGorenArabuluculuk.buroNo || '', arabuluculukNo: this.islemGorenArabuluculuk.arabuluculukNo || '', buro: this.islemGorenArabuluculuk.buro || '', basvuruTuru: this.islemGorenArabuluculuk.basvuruTuru as any, uyusmazlikTuru: this.islemGorenArabuluculuk.uyusmazlikTuru as any, basvuruKonusu: this.islemGorenArabuluculuk.basvuruKonusu || '', sonuc: this.getArabuluculukSonucu(this.islemGorenArabuluculuk), ...ortakOdemeAlanlari, taraflar: t, muvekkilId: this.islemGorenArabuluculuk.muvekkilId, buroyaBasvuruTarihi: this.islemGorenArabuluculuk.buroyaBasvuruTarihi || '', arabulucuGorevlendirmeTarihi: this.islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi || '', tutanakDuzenlemeTarihi: this.islemGorenArabuluculuk.tutanakDuzenlemeTarihi || '', toplantiTarihi: this.islemGorenArabuluculuk.toplantiTarihi, toplantiSaati: this.islemGorenArabuluculuk.toplantiSaati || '', toplantiTamamlandiMi: false, toplantiTamamlanmaTarihi: '', toplantiYontemi: this.islemGorenArabuluculuk.toplantiYontemi, durum: this.islemGorenArabuluculuk.durum as any, arsivYeri: this.islemGorenArabuluculuk.arsivYeri || '', vekaletUcreti: this.islemGorenArabuluculuk.vekaletUcreti || 0, hizmetUcretiStopajli: !!this.islemGorenArabuluculuk.hizmetUcretiStopajli, notlar: '', finansalIslemler: [], evraklar: [], islemGecmisi: [], takvimGecmisi: [] };
+      let y: ArabuluculukDosyasi = { id: Date.now(), buroNo: this.islemGorenArabuluculuk.buroNo || '', arabuluculukNo: this.islemGorenArabuluculuk.arabuluculukNo || '', buro: this.islemGorenArabuluculuk.buro || '', basvuruTuru: this.islemGorenArabuluculuk.basvuruTuru as any, uyusmazlikTuru: this.islemGorenArabuluculuk.uyusmazlikTuru as any, basvuruKonusu: this.islemGorenArabuluculuk.basvuruKonusu || '', sonuc: this.getArabuluculukSonucu(this.islemGorenArabuluculuk), ...ortakOdemeAlanlari, taraflar: t, muvekkilId: this.islemGorenArabuluculuk.muvekkilId, buroyaBasvuruTarihi: this.islemGorenArabuluculuk.buroyaBasvuruTarihi || '', arabulucuGorevlendirmeTarihi: this.islemGorenArabuluculuk.arabulucuGorevlendirmeTarihi || '', tutanakDuzenlemeTarihi: this.islemGorenArabuluculuk.tutanakDuzenlemeTarihi || '', toplantiTarihi: this.islemGorenArabuluculuk.toplantiTarihi, toplantiSaati: this.islemGorenArabuluculuk.toplantiSaati || '', toplantiTamamlandiMi: false, toplantiTamamlanmaTarihi: '', toplantiYontemi: this.islemGorenArabuluculuk.toplantiYontemi, durum: this.islemGorenArabuluculuk.durum as any, arsivYeri: this.islemGorenArabuluculuk.arsivYeri || '', hizmetUcretiStopajli: !!this.islemGorenArabuluculuk.hizmetUcretiStopajli, notlar: '', finansalIslemler: [], evraklar: [], islemGecmisi: [], takvimGecmisi: [] };
       y = this.dosyayaIslemKaydiEkle(y, 'dosya', 'Arabuluculuk dosyası açıldı', `${y.arabuluculukNo} referansıyla yeni arabuluculuk kaydı oluşturuldu.`);
       if (y.toplantiTarihi) {
         y = this.dosyayaTakvimKaydiEkle(y, 'Toplantı', 'Planlandı', y.toplantiTarihi, y.toplantiSaati, 'İlk toplantı planı kaydedildi.');
@@ -7138,8 +7223,8 @@ export class AppComponent implements OnInit {
       netTutar
     };
   }
-  getArabuluculukHizmetUcretiHesabi(dosya?: Partial<ArabuluculukDosyasi> | null) {
-    const kdvDahilBrutTutar = Number(dosya?.vekaletUcreti || 0);
+  getArabuluculukHizmetUcretiHesabi(dosya?: Partial<ArabuluculukDosyasi> | null, ucret = dosya?.vekaletUcreti) {
+    const kdvDahilBrutTutar = Number(ucret || 0);
     if (!kdvDahilBrutTutar) return null;
     if (typeof dosya?.hizmetUcretiStopajli !== 'boolean') {
       const legacyNetTutar = kdvDahilBrutTutar / 1.2;

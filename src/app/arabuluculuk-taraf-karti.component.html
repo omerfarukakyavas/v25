@@ -1,0 +1,95 @@
+@for (alan of alanlar; track alan) {
+  @let vekil = alan === 'vekilEkKayitlar';
+  @let kisi = vekil ? (taraf.vekil || vekilKarti?.adSoyad) : (taraf.isim || tarafKarti?.adSoyad);
+  @let telefon = vekil ? (taraf.vekilTelefon || vekilKarti?.telefon) : (taraf.telefon || tarafKarti?.telefon);
+  @let eposta = vekil ? (taraf.vekilEposta || vekilKarti?.eposta) : (taraf.eposta || tarafKarti?.eposta);
+  @let rol = vekil ? 'Vekil' : taraf.tip;
+  <section [class.vekil]="vekil" [attr.aria-label]="rol + ': ' + (kisi || 'Belirtilmedi')">
+    <header>
+      <span class="rol" [class.diger]="!vekil && taraf.tip === 'Diğer Taraf'">{{ rol }}</span>
+      @if (kisi) {
+        <strong>{{ kisi }}</strong>
+      } @else {
+        <span class="bos">{{ rol }} adı belirtilmemiş</span>
+      }
+    </header>
+
+    <dl>
+      @if (vekil) {
+        @if (taraf.vekilTckn) { <div><dt>TCKN</dt><dd>{{ taraf.vekilTckn }}</dd></div> }
+        @if (taraf.vekilBaroBilgisi) { <div><dt>Baro bilgisi</dt><dd>{{ taraf.vekilBaroBilgisi }}</dd></div> }
+      } @else {
+        @if (taraf.tcVergiNo) { <div><dt>TC / VKN</dt><dd>{{ taraf.tcVergiNo }}</dd></div> }
+        @if (taraf.vergiDairesi) { <div><dt>Vergi dairesi</dt><dd>{{ taraf.vergiDairesi }}</dd></div> }
+      }
+      @if (telefon) {
+        <div><dt>Telefon</dt><dd><app-iletisim-baglantisi [telefon]="telefon"></app-iletisim-baglantisi></dd></div>
+      }
+      @if (eposta) {
+        <div><dt>E-posta</dt><dd><app-iletisim-baglantisi [eposta]="eposta"></app-iletisim-baglantisi></dd></div>
+      }
+      @if (!vekil && adres && adres !== '-') {
+        <div><dt>Adres</dt><dd>{{ adres }}</dd></div>
+      }
+      @for (ek of taraf[alan]; track ek.id) {
+        <div class="ek">
+          <dt>{{ ek.baslik }}</dt>
+          <dd>
+            @switch (iletisimTuru(ek.baslik, ek.deger)) {
+              @case ('telefon') { <app-iletisim-baglantisi [telefon]="ek.deger"></app-iletisim-baglantisi> }
+              @case ('eposta') { <app-iletisim-baglantisi [eposta]="ek.deger"></app-iletisim-baglantisi> }
+              @default { {{ ek.deger }} }
+            }
+          </dd>
+          <div class="eylemler">
+            <button type="button" [disabled]="!!taslak" (click)="formAc(alan, ek)"
+                    [attr.aria-label]="rol + ' ' + ek.baslik + ' bilgisini düzenle'" title="Düzenle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/></svg>
+            </button>
+            <button type="button" class="sil" [disabled]="!!taslak" (click)="formAc(alan, ek, true)"
+                    [attr.aria-label]="rol + ' ' + ek.baslik + ' bilgisini sil'" title="Sil">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+            </button>
+          </div>
+        </div>
+      }
+    </dl>
+
+    @if (taslak && taslak.alan === alan) {
+      <form #ekForm (ngSubmit)="onayla()" (keydown.escape)="!kaydediliyor() && (taslak = null)">
+        <fieldset [disabled]="kaydediliyor()">
+          @if (taslak.sil) {
+            <legend>{{ rol }}: “{{ taslak.baslik }}” bilgisi silinsin mi?</legend>
+            <div class="deger">{{ taslak.deger }}</div>
+          } @else {
+            <legend>{{ rol }} için {{ taslak.onceki ? 'veriyi düzenle' : 'yeni veri ekle' }}</legend>
+            <div class="oneriler">
+              @for (oneri of oneriler; track oneri) {
+                <button type="button" (click)="taslak.baslik = oneri; degerAlani.focus()">{{ oneri }}</button>
+              }
+            </div>
+            <label>Başlık
+              <input name="baslik" type="text" [(ngModel)]="taslak.baslik" placeholder="Örn. İkinci telefon" required>
+            </label>
+            <label>Değer
+              <textarea #degerAlani name="deger" [(ngModel)]="taslak.deger" rows="2" placeholder="Bilgiyi yazın" required></textarea>
+            </label>
+          }
+          @if (hata) { <div role="alert">{{ hata }}</div> }
+          <div class="butonlar">
+            <button type="button" (click)="taslak = null">İptal</button>
+            <button type="submit" class="onay" [class.sil]="taslak.sil">
+              {{ kaydediliyor() ? 'Kaydediliyor…' : taslak.sil ? 'Sil' : 'Kaydet' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    } @else {
+      <button type="button" class="ekle" [disabled]="!!taslak" (click)="formAc(alan)"
+              [attr.aria-label]="rol + ' için yeni veri ekle'">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        Yeni veri ekle
+      </button>
+    }
+  </section>
+}

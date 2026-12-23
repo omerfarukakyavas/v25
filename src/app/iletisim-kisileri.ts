@@ -1,4 +1,5 @@
-import type { ArabuluculukDosyasi, DavaDosyasi, DavaTarafKaydi, IcraDosyasi, Muvekkil } from '../app.models';
+import type { ArabuluculukDosyasi, DavaDosyasi, DavaTarafKaydi, IcraDosyasi, Muvekkil, MuvekkilEkKayit } from '../app.models';
+import { ekIletisimTuru } from './iletisim-baglantilari';
 
 export interface IletisimKisiSecenegi {
   anahtar: string;
@@ -43,16 +44,23 @@ export function iletisimKisileriniOlustur(
   const sonuc: IletisimKisiSecenegi[] = [];
   const eklenenIdler = new Set<number>();
   const eklenenIsimler = new Set<string>();
-  const ekle = (taraf: Partial<DavaTarafKaydi>, rol: string, anahtar: string) => {
+  const ekle = (taraf: Partial<DavaTarafKaydi>, rol: string, anahtar: string, ekler?: MuvekkilEkKayit[]) => {
     const kayit = kayitBul(taraf, kisiler);
     const kisi = temiz(taraf.isim) || temiz(kayit?.adSoyad);
     if (!kisi) return;
     if (kayit) eklenenIdler.add(kayit.id);
     eklenenIsimler.add(isimAnahtari(kisi));
+    const telefonlar = [taraf.telefon, kayit?.telefon];
+    const epostalar = [taraf.eposta, kayit?.eposta];
+    for (const ek of ekler || []) {
+      const tur = ekIletisimTuru(ek.baslik, ek.deger);
+      if (tur === 'telefon') telefonlar.push(ek.deger);
+      if (tur === 'eposta') epostalar.push(ek.deger);
+    }
     sonuc.push({
       anahtar: `${kaynak}:${dosya.id}:${anahtar}`, kisi, rol,
-      telefonlar: benzersiz([taraf.telefon, kayit?.telefon], true),
-      epostalar: benzersiz([taraf.eposta, kayit?.eposta])
+      telefonlar: benzersiz(telefonlar, true),
+      epostalar: benzersiz(epostalar)
     });
   };
   const eklenmisMi = (taraf: Partial<DavaTarafKaydi>) => {
@@ -90,11 +98,11 @@ export function iletisimKisileriniOlustur(
   }
 
   (dosya.taraflar || []).forEach((taraf, i) => {
-    ekle({ ...taraf, tcKimlikVergiNo: taraf.tcVergiNo }, taraf.tip || 'Taraf', `taraf:${i}`);
+    ekle({ ...taraf, tcKimlikVergiNo: taraf.tcVergiNo }, taraf.tip || 'Taraf', `taraf:${i}`, taraf.ekKayitlar);
     ekle({
       isim: taraf.vekil, muvekkilId: taraf.vekilMuvekkilId, tcKimlikVergiNo: taraf.vekilTckn,
       telefon: taraf.vekilTelefon, eposta: taraf.vekilEposta
-    }, `${taraf.tip || 'Taraf'} vekili · ${temiz(taraf.isim)}`, `vekil:${i}`);
+    }, `${taraf.tip || 'Taraf'} vekili · ${temiz(taraf.isim)}`, `vekil:${i}`, taraf.vekilEkKayitlar);
   });
   if (kaynak === 'arabuluculuk' && dosya.muvekkilId != null && !eklenenIdler.has(dosya.muvekkilId)) {
     const kayit = kisiler.find(k => k.id === dosya.muvekkilId);
