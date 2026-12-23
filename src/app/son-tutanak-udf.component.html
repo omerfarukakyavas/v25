@@ -1,0 +1,111 @@
+<section class="overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm" aria-label="Son Tutanak UDF">
+  <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50/60 p-3 sm:px-4">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="rounded-lg border border-sky-200 bg-white px-2.5 py-3 text-xs font-black text-sky-800">UDF</span>
+      <div>
+        <h3 class="text-sm font-bold text-slate-900">Son Tutanak · Anlaşma</h3>
+        <p class="mt-0.5 text-xs leading-5 text-slate-600">{{ engel || 'Dava şartı · Dosya bilgileriyle doldurun ve imzasız UDF indirin.' }}</p>
+      </div>
+    </div>
+    @if (!engel) {
+      <button type="button" class="rounded-lg bg-sky-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-900"
+        [disabled]="yukleniyor" [attr.aria-expanded]="!!alanlar" (click)="alanlar ? kapat() : hazirla()">
+        {{ yukleniyor ? 'Hazırlanıyor…' : alanlar ? 'Kapat' : 'UDF Hazırla' }}
+      </button>
+    }
+  </div>
+  @if (alanlar; as a) {
+    <div class="space-y-4 border-t border-sky-100 p-3 sm:p-4" (input)="degisti()" (change)="degisti()">
+      <p class="text-xs leading-5 text-slate-600">Buradaki değişiklikler yalnızca bu çıktıya uygulanır. Dosya kaydı değişmez.</p>
+      <details class="rounded-xl border border-slate-200 p-3" [open]="!profil">
+        <summary>Arabulucu bilgileri{{ profil ? ' · ' + profil.adSoyad : '' }}</summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2" (input)="profilMesaji = ''">
+          <label>Ad soyad<input [(ngModel)]="a['ARABULUCU']"></label>
+          <label>Sicil numarası<input [(ngModel)]="a['SICIL_NO']"></label>
+          <label class="sm:col-span-2">Arabulucu adresi<input [(ngModel)]="a['ARABULUCU_ADRES']"></label>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" class="kisa-yol" [disabled]="kaydediliyor" (click)="profilKaydet()">
+            {{ kaydediliyor ? 'Kaydediliyor…' : 'Arabulucu bilgilerimi hesabıma kaydet' }}
+          </button>
+          <span class="text-xs text-slate-600" role="status">{{ profilMesaji }}</span>
+        </div>
+      </details>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Büro dosya no<input [(ngModel)]="a['BURO_NO']"></label>
+        <label>Arabuluculuk no<input [(ngModel)]="a['ARABULUCULUK_NO']"></label>
+        <label>Arabuluculuk bürosu<input [(ngModel)]="a['BURO']"></label>
+        <label>Uyuşmazlık türü<input [(ngModel)]="a['UYUSMAZLIK_TURU']"></label>
+        <label class="sm:col-span-2">Başvuru konusu<textarea rows="2" [(ngModel)]="a['BASVURU_KONUSU']"></textarea></label>
+        <label class="sm:col-span-2">Anlaşılan konu<textarea rows="2" [(ngModel)]="a['ANLASILAN_KONU']"></textarea></label>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        @if (a['BASVURU_KONUSU']) {
+          <button type="button" class="kisa-yol" (click)="a['ANLASILAN_KONU'] = a['BASVURU_KONUSU']; degisti()">Başvuru konusunu kullan</button>
+        }
+        @if (dosya.anlasmaSartlari) {
+          <button type="button" class="kisa-yol" (click)="a['ANLASILAN_KONU'] = dosya.anlasmaSartlari; degisti()">Anlaşma şartlarını kullan</button>
+        }
+      </div>
+      @for (taraf of taraflar; track taraf.onEk) {
+        @let p = taraf.onEk + '_';
+        @let kisi = a[p + 'VEKIL'].trim() ? p + 'VEKIL_' : p;
+        <details class="rounded-xl border border-slate-200 p-3">
+          <summary class="break-words">{{ taraf.baslik }} · {{ a[p + 'AD'] || 'Ad girin' }}{{ a[p + 'VEKIL'] ? ' / Vekili: ' + a[p + 'VEKIL'] : '' }}</summary>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <label>Ad soyad / unvan<input [(ngModel)]="a[p + 'AD']"></label>
+            <label>TCKN / VKN<input [(ngModel)]="a[p + 'TC_VKN']"></label>
+            <label class="sm:col-span-2">Adres<input [(ngModel)]="a[p + 'ADRES']"></label>
+            <label class="sm:col-span-2">Katılan vekil (varsa)<input [(ngModel)]="a[p + 'VEKIL']"></label>
+            <label>{{ kisi === p ? 'Taraf' : 'Vekil' }} telefonu<input type="tel" [(ngModel)]="a[kisi + 'TELEFON']"></label>
+            <label>{{ kisi === p ? 'Taraf' : 'Vekil' }} e-postası<input type="email" [(ngModel)]="a[kisi + 'EPOSTA']"></label>
+          </div>
+        </details>
+      }
+      <div class="grid items-start gap-3 sm:grid-cols-2">
+        <label>Toplantı yöntemi
+          <select [(ngModel)]="a['TOPLANTI_YONTEMI']">
+            <option value="">Yöntem seçin</option>
+            <option value="Yüzyüze">Yüz yüze</option>
+            <option>Telekonferans</option>
+            <option>Videokonferans</option>
+          </select>
+        </label>
+        <div>
+          <label>Tutanağın düzenlendiği yer<input [(ngModel)]="a['TUTANAK_YERI']"></label>
+          @if (a['ARABULUCU_ADRES']) {
+            <button type="button" class="kisa-yol mt-1" (click)="a['TUTANAK_YERI'] = a['ARABULUCU_ADRES']; degisti()">Arabulucu adresini kullan</button>
+          }
+        </div>
+        <label>Süreç başlangıcı (büroya başvuru)<input type="date" [(ngModel)]="a['BUROYA_BASVURU_TARIHI']"></label>
+        <label>Tutanak tarihi<input type="date" [(ngModel)]="a['TUTANAK_DUZENLEME_TARIHI']"></label>
+        <div>
+          <label>Süreç bitişi<input type="date" [(ngModel)]="a['SUREC_BITIS_TARIHI']"></label>
+          @if (a['TUTANAK_DUZENLEME_TARIHI']) {
+            <button type="button" class="kisa-yol mt-1" (click)="a['SUREC_BITIS_TARIHI'] = a['TUTANAK_DUZENLEME_TARIHI']; degisti()">Tutanak tarihini kullan</button>
+          }
+        </div>
+        <label>İmza tarihi (isteğe bağlı)<input type="date" [(ngModel)]="a['IMZA_TARIHI']"></label>
+      </div>
+      @if (!dosya.sonuc) {
+        <label class="grid-cols-[auto_1fr] items-center rounded-lg bg-amber-50 p-3">
+          <input type="checkbox" [(ngModel)]="anlasmaOnayi">
+          Dosyada sonuç kayıtlı değil. Anlaşma sağlandığını onaylıyorum.
+        </label>
+      }
+      @if (cikti; as belge) {
+        <div class="rounded-lg border border-slate-200">
+          <h4 class="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold">Metin önizlemesi · İmzasız</h4>
+          <div class="max-h-80 overflow-y-auto whitespace-pre-wrap break-words p-3 text-sm leading-6 text-slate-800" tabindex="0">{{ belge.metin }}</div>
+        </div>
+        <p class="text-xs leading-5 text-slate-600">İndirdikten sonra belgeyi <a href="https://udf.adalet.gov.tr/" rel="noopener noreferrer" target="_blank" class="kisa-yol">UYAP Doküman Editörü</a> ile açın. İmzalamadan önce metni, katılımcıları ve sayfa düzenini kontrol edin.</p>
+        <button type="button" class="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800" (click)="dosyayiIndir()">UDF İndir</button>
+      } @else {
+        <button type="button" class="rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-900" (click)="onizle()">Tutanağı Önizle</button>
+      }
+    </div>
+  }
+  @if (hata) {
+    <p role="alert" class="m-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{{ hata }}</p>
+  }
+</section>

@@ -15,6 +15,8 @@ import { IletisimBaglantisiComponent } from './iletisim-baglantisi.component';
 import { ekIletisimTuru } from './iletisim-baglantilari';
 import { ArabuluculukTarafKartiComponent, type EkVeriAlani } from './arabuluculuk-taraf-karti.component';
 import { ArabuluculukTarifeComponent } from './arabuluculuk-tarife.component';
+import { SonTutanakUdfComponent } from './son-tutanak-udf.component';
+import { tutanakEngeli } from './son-tutanak-udf';
 import { ArabuluculukTarifeleri, TarifeSatiri, UYUSMAZLIK_TURLERI, bakanlikTarifesi } from './arabuluculuk-tarife';
 import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
@@ -62,6 +64,7 @@ import {
   IletisimNotu,
   IliskiDosyaKaydi,
   KullaniciAyarlari,
+  UdfArabulucu,
   MobilGorunumBoyutu,
   Muvekkil,
   MuvekkilEkKayit,
@@ -375,7 +378,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, SonTutanakUdfComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -8217,6 +8220,19 @@ export class AppComponent implements OnInit {
   getArabuluculukMuvekkilAdi(dosya: ArabuluculukDosyasi) {
     return this.muvekkiller.find(muvekkil => muvekkil.id === dosya.muvekkilId)?.adSoyad || this.getArabuluculukTaraflari(dosya, 'Başvurucu');
   }
+  readonly udfYerTutucular = (dosya: ArabuluculukDosyasi) => this.arabuluculukBelgeYerTutuculariniOlustur(dosya);
+  readonly udfProfilKaydet = async (profil: UdfArabulucu) => {
+    if (!this.user) throw new Error('Oturum açmanız gerekiyor.');
+    const ref = doc(this.db, 'artifacts', appId, 'users', this.user.uid, 'ayarlar', 'kullanici');
+    await setDoc(ref, { udfArabulucu: profil }, { merge: true });
+  };
+  readonly sonTutanakIndir = (dosya: ArabuluculukDosyasi, xml: string, ad: string) => {
+    if (this.getAktifArabuluculukDosyasi() !== dosya || tutanakEngeli(dosya)) {
+      throw new Error('Dosya değişti. Tutanağı yeniden hazırlayın.');
+    }
+    const zip = this.belgeCiktiZipOlustur([{ ad: 'content.xml', icerik: xml }]);
+    this.belgeCiktiBlobIndir(new Blob([zip], { type: 'application/octet-stream' }), ad);
+  };
   arabuluculukBelgeYerTutuculariniOlustur(dosya: ArabuluculukDosyasi) {
     const basvurucular = this.getArabuluculukTarafListesi(dosya, 'Başvurucu');
     const digerTaraflar = this.getArabuluculukTarafListesi(dosya, 'Diğer Taraf');

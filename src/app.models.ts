@@ -281,7 +281,14 @@ export interface UygulamaBildirimi {
 
 export type MobilGorunumBoyutu = 'kucuk' | 'normal' | 'buyuk' | 'cokBuyuk';
 
+export interface UdfArabulucu {
+  adSoyad: string;
+  sicilNo: string;
+  adres: string;
+}
+
 export interface KullaniciAyarlari {
+  udfArabulucu?: UdfArabulucu;
   logoDataUrl?: string;
   logoDosyaAdi?: string;
   logoKayitTarihi?: string;

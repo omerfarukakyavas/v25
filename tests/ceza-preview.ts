@@ -101,6 +101,27 @@ AppComponent.prototype.ngOnInit = function () {
     this.arabuluculukFormAc(this.seciliArabuluculuk);
     document.title = tarifeTesti ? 'YEREL TEST - Tarife' : 'YEREL TEST - Ortak Arabuluculuk Tarihi';
   }
+  if (new URLSearchParams(location.search).has('udf')) {
+    this.arabuluculukDosyalar = [{
+      id: 2003, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek İlçe',
+      basvuruTuru: 'Dava Şartı', uyusmazlikTuru: 'Ticari', durum: 'İmza', sonuc: 'Anlaşma',
+      basvuruKonusu: 'Örnek mal teslimi', anlasmaSartlari: 'Teslim tarihi ve ödeme planı',
+      buroyaBasvuruTarihi: '2026-11-30', tutanakDuzenlemeTarihi: '2026-12-15',
+      toplantiTarihi: '2026-12-15', toplantiYontemi: 'Telekonferans',
+      taraflar: [
+        { id: 1, tip: 'Diğer Taraf', isim: 'Örnek Şirket A.Ş.', vekil: 'Av. Örnek Vekil', vekilTelefon: '0500 000 00 01' },
+        { id: 2, tip: 'Başvurucu', isim: 'Örnek Başvurucu', eposta: 'ornek@example.invalid' }
+      ], finansalIslemler: [], evraklar: []
+    }];
+    this.seciliArabuluculuk = this.arabuluculukDosyalar[0];
+    this.aktifSayfa = 'arabuluculukDetay';
+    this.aktifDetaySekmesi = 'evraklar';
+    this.kullaniciAyarlari.udfArabulucu = { adSoyad: 'Örnek Arabulucu', sicilNo: '00000', adres: 'Örnek Mahallesi' };
+    Object.assign(this, { udfProfilKaydet: async (p: typeof this.kullaniciAyarlari.udfArabulucu) => {
+      this.kullaniciAyarlari.udfArabulucu = p;
+    } });
+    document.title = 'YEREL TEST - Son Tutanak UDF';
+  }
   if (new URLSearchParams(location.search).has('klasorler')) {
     this.aktifSayfa = 'klasorler';
     this.solMenuDarMi = true;
