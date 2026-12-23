@@ -102,6 +102,12 @@ AppComponent.prototype.ngOnInit = function () {
     document.title = tarifeTesti ? 'YEREL TEST - Tarife' : 'YEREL TEST - Ortak Arabuluculuk Tarihi';
   }
   if (new URLSearchParams(location.search).has('udf')) {
+    const sablonlar = new Map<string, string>();
+    this.udfDepo.oku = async tur => sablonlar.get(tur) ?? null;
+    this.udfDepo.kaydet = async (tur, metin) => {
+      if (metin === null) sablonlar.delete(tur);
+      else sablonlar.set(tur, metin);
+    };
     this.arabuluculukDosyalar = [{
       id: 2003, buroNo: '2026/12', arabuluculukNo: '2026/345', buro: 'Örnek İlçe',
       basvuruTuru: 'Dava Şartı', uyusmazlikTuru: 'Ticari', durum: 'İmza', sonuc: 'Anlaşma',
@@ -114,6 +120,10 @@ AppComponent.prototype.ngOnInit = function () {
       ], finansalIslemler: [], evraklar: []
     }];
     this.seciliArabuluculuk = this.arabuluculukDosyalar[0];
+    if (new URLSearchParams(location.search).get('udf') === 'anlasamama') {
+      this.seciliArabuluculuk.sonuc = 'Anlaşamama';
+      this.seciliArabuluculuk.taraflar.push({ id: 3, tip: 'Diğer Taraf', isim: 'İkinci Örnek Şirket' });
+    }
     this.aktifSayfa = 'arabuluculukDetay';
     this.aktifDetaySekmesi = 'evraklar';
     this.kullaniciAyarlari.udfArabulucu = { adSoyad: 'Örnek Arabulucu', sicilNo: '00000', adres: 'Örnek Mahallesi' };

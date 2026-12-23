@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ElementRef, ViewChild } from '@angular/core';
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, User, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, updateEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, arrayUnion, deleteDoc, Timestamp } from 'firebase/firestore';
+import { getFirestore, collection, onSnapshot, doc, getDoc, setDoc, updateDoc, arrayUnion, deleteDoc, Timestamp } from 'firebase/firestore';
 
 import { appId, getFirebaseConfig } from '../firebase.config';
 import { GOOGLE_DOCS_CONFIG } from '../google-docs.config';
@@ -17,6 +17,8 @@ import { ArabuluculukTarafKartiComponent, type EkVeriAlani } from './arabuluculu
 import { ArabuluculukTarifeComponent } from './arabuluculuk-tarife.component';
 import { SonTutanakUdfComponent } from './son-tutanak-udf.component';
 import { tutanakEngeli } from './son-tutanak-udf';
+import { UdfSablonEditorComponent } from './udf-sablon-editor.component';
+import { UdfSablonDeposu, udfSablonDogrula } from './udf-sablonlari';
 import { ArabuluculukTarifeleri, TarifeSatiri, UYUSMAZLIK_TURLERI, bakanlikTarifesi } from './arabuluculuk-tarife';
 import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
@@ -378,7 +380,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, SonTutanakUdfComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, SonTutanakUdfComponent, UdfSablonEditorComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -8220,7 +8222,34 @@ export class AppComponent implements OnInit {
   getArabuluculukMuvekkilAdi(dosya: ArabuluculukDosyasi) {
     return this.muvekkiller.find(muvekkil => muvekkil.id === dosya.muvekkilId)?.adSoyad || this.getArabuluculukTaraflari(dosya, 'Başvurucu');
   }
-  readonly udfYerTutucular = (dosya: ArabuluculukDosyasi) => this.arabuluculukBelgeYerTutuculariniOlustur(dosya);
+  readonly udfDepo: UdfSablonDeposu = {
+    oku: async tur => {
+      const uid = this.user?.uid;
+      if (!uid) throw new Error('Oturum açmanız gerekiyor.');
+      const kayit = await getDoc(doc(this.db, 'artifacts', appId, 'users', uid, 'udfSablonlari', tur));
+      if (this.user?.uid !== uid) throw new Error('Oturum değişti.');
+      const metin = kayit.data()?.['metin'];
+      if (metin == null) return null;
+      if (typeof metin !== 'string') throw new Error('Kayıtlı şablon okunamadı.');
+      return metin;
+    },
+    kaydet: async (tur, metin) => {
+      const uid = this.user?.uid;
+      if (!uid) throw new Error('Oturum açmanız gerekiyor.');
+      const ref = doc(this.db, 'artifacts', appId, 'users', uid, 'udfSablonlari', tur);
+      if (metin === null) await deleteDoc(ref);
+      else {
+        udfSablonDogrula(tur, metin);
+        await setDoc(ref, { metin });
+      }
+    },
+    indir: (xml, ad) => {
+      const zip = this.belgeCiktiZipOlustur([{ ad: 'content.xml', icerik: xml }]);
+      this.belgeCiktiBlobIndir(new Blob([zip], { type: 'application/octet-stream' }), ad);
+    }
+  };
+  readonly udfYerTutucular = (dosya: ArabuluculukDosyasi) =>
+    this.arabuluculukBelgeYerTutuculariniOlustur(dosya, dosya.taraflar.length);
   readonly udfProfilKaydet = async (profil: UdfArabulucu) => {
     if (!this.user) throw new Error('Oturum açmanız gerekiyor.');
     const ref = doc(this.db, 'artifacts', appId, 'users', this.user.uid, 'ayarlar', 'kullanici');
@@ -8230,10 +8259,9 @@ export class AppComponent implements OnInit {
     if (this.getAktifArabuluculukDosyasi() !== dosya || tutanakEngeli(dosya)) {
       throw new Error('Dosya değişti. Tutanağı yeniden hazırlayın.');
     }
-    const zip = this.belgeCiktiZipOlustur([{ ad: 'content.xml', icerik: xml }]);
-    this.belgeCiktiBlobIndir(new Blob([zip], { type: 'application/octet-stream' }), ad);
+    this.udfDepo.indir(xml, ad);
   };
-  arabuluculukBelgeYerTutuculariniOlustur(dosya: ArabuluculukDosyasi) {
+  arabuluculukBelgeYerTutuculariniOlustur(dosya: ArabuluculukDosyasi, maxTarafSayisi = 20) {
     const basvurucular = this.getArabuluculukTarafListesi(dosya, 'Başvurucu');
     const digerTaraflar = this.getArabuluculukTarafListesi(dosya, 'Diğer Taraf');
     const odemeYerTutuculari = this.arabuluculukAnlasmaKalemleri.reduce((yerTutucular, kalem) => {
@@ -8277,8 +8305,8 @@ export class AppComponent implements OnInit {
       DRIVE_KLASOR_LINKI: this.arabuluculukDriveKlasorUrl(dosya) || '-',
       ...odemeYerTutuculari,
       ...this.arabuluculukTaksitYerTutuculariniOlustur(dosya.taksitler || []),
-      ...this.arabuluculukTarafYerTutuculariniOlustur('BASVURUCU', basvurucular),
-      ...this.arabuluculukTarafYerTutuculariniOlustur('DIGER_TARAF', digerTaraflar)
+      ...this.arabuluculukTarafYerTutuculariniOlustur('BASVURUCU', basvurucular, maxTarafSayisi),
+      ...this.arabuluculukTarafYerTutuculariniOlustur('DIGER_TARAF', digerTaraflar, maxTarafSayisi)
     };
   }
   async googleGisHazirBekle() {

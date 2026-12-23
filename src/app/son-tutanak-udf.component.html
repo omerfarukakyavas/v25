@@ -1,20 +1,40 @@
-<section class="overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm" aria-label="Son Tutanak UDF">
+<section class="overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm" aria-label="Arabuluculuk UDF belgeleri">
   <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50/60 p-3 sm:px-4">
     <div class="flex min-w-0 items-center gap-3">
       <span class="rounded-lg border border-sky-200 bg-white px-2.5 py-3 text-xs font-black text-sky-800">UDF</span>
       <div>
-        <h3 class="text-sm font-bold text-slate-900">Son Tutanak · Anlaşma</h3>
-        <p class="mt-0.5 text-xs leading-5 text-slate-600">{{ engel || 'Dava şartı · Dosya bilgileriyle doldurun ve imzasız UDF indirin.' }}</p>
+        <h3 class="text-sm font-bold text-slate-900">Son Tutanak ve Anlaşma Belgesi</h3>
+        <p class="mt-0.5 text-xs leading-5 text-slate-600">{{ engel || 'Dosya sonucu: ' + (dosya.sonuc || 'Henüz girilmedi') }}</p>
       </div>
     </div>
     @if (!engel) {
       <button type="button" class="rounded-lg bg-sky-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-900"
-        [disabled]="yukleniyor" [attr.aria-expanded]="!!alanlar" (click)="alanlar ? kapat() : hazirla()">
+        [disabled]="yukleniyor || duzenleniyor" [attr.aria-expanded]="!!alanlar" (click)="alanlar ? kapat() : hazirla()">
         {{ yukleniyor ? 'Hazırlanıyor…' : alanlar ? 'Kapat' : 'UDF Hazırla' }}
       </button>
     }
   </div>
+  @if (!engel) {
+    <div role="group" aria-label="UDF belge türü" class="grid grid-cols-2 gap-2 px-3 py-3 sm:px-4 xl:grid-cols-4">
+      @for (belge of belgeler; track belge.tur) {
+        <button type="button" [attr.aria-pressed]="tur === belge.tur" (click)="turSec(belge.tur)"
+          [disabled]="duzenleniyor || yukleniyor" class="rounded-lg border px-2 py-2.5 text-xs font-bold"
+          [class]="tur === belge.tur ? 'border-sky-800 bg-sky-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-sky-50'">
+          {{ belge.ad }}
+        </button>
+      }
+    </div>
+  }
+  @if (taslak && !engel) {
+    <p class="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-900">
+      Dosya sonucu “{{ dosya.sonuc }}”. Seçilen belge bu sonuçla uyuşmadığı için önizleme ve UDF üzerinde TASLAK yazacak. Dosya sonucu değişmeyecek.
+    </p>
+  }
   @if (alanlar; as a) {
+    @if (!yukleniyor) {
+      <app-udf-sablon-editor class="block px-3 pt-3 sm:px-4" [depo]="depo" [sabitTur]="tur"
+        (aciklik)="duzenleniyor = $event; degisti()" (metinYuklendi)="sablonGuncelle($event)" />
+    }
     <div class="space-y-4 border-t border-sky-100 p-3 sm:p-4" (input)="degisti()" (change)="degisti()">
       <p class="text-xs leading-5 text-slate-600">Buradaki değişiklikler yalnızca bu çıktıya uygulanır. Dosya kaydı değişmez.</p>
       <details class="rounded-xl border border-slate-200 p-3" [open]="!profil">
@@ -37,8 +57,17 @@
         <label>Arabuluculuk bürosu<input [(ngModel)]="a['BURO']"></label>
         <label>Uyuşmazlık türü<input [(ngModel)]="a['UYUSMAZLIK_TURU']"></label>
         <label class="sm:col-span-2">Başvuru konusu<textarea rows="2" [(ngModel)]="a['BASVURU_KONUSU']"></textarea></label>
-        <label class="sm:col-span-2">Anlaşılan konu<textarea rows="2" [(ngModel)]="a['ANLASILAN_KONU']"></textarea></label>
+        @if (kullaniliyor('ANLASILAN_KONU')) {
+          <label class="sm:col-span-2">Anlaşılan konu<textarea rows="2" [(ngModel)]="a['ANLASILAN_KONU']"></textarea></label>
+        }
+        @if (kullaniliyor('ANLASMA_SARTLARI')) {
+          <label class="sm:col-span-2">Anlaşma şartları<textarea rows="5" [(ngModel)]="a['ANLASMA_SARTLARI']"></textarea></label>
+        }
+        @if (kullaniliyor('ACIKLAMA')) {
+          <label class="sm:col-span-2">Ek açıklama (isteğe bağlı)<textarea rows="3" [(ngModel)]="a['ACIKLAMA']"></textarea></label>
+        }
       </div>
+      @if (kullaniliyor('ANLASILAN_KONU')) {
       <div class="flex flex-wrap gap-3">
         @if (a['BASVURU_KONUSU']) {
           <button type="button" class="kisa-yol" (click)="a['ANLASILAN_KONU'] = a['BASVURU_KONUSU']; degisti()">Başvuru konusunu kullan</button>
@@ -47,11 +76,12 @@
           <button type="button" class="kisa-yol" (click)="a['ANLASILAN_KONU'] = dosya.anlasmaSartlari; degisti()">Anlaşma şartlarını kullan</button>
         }
       </div>
+      }
       @for (taraf of taraflar; track taraf.onEk) {
         @let p = taraf.onEk + '_';
         @let kisi = a[p + 'VEKIL'].trim() ? p + 'VEKIL_' : p;
         <details class="rounded-xl border border-slate-200 p-3">
-          <summary class="break-words">{{ taraf.baslik }} · {{ a[p + 'AD'] || 'Ad girin' }}{{ a[p + 'VEKIL'] ? ' / Vekili: ' + a[p + 'VEKIL'] : '' }}</summary>
+          <summary class="break-words">{{ taraf.baslik }} · {{ a[p + 'AD'] || 'Ad girin' }}{{ a[p + 'VEKIL'] ? ' / Vekili: ' + a[p + 'VEKIL'] : '' }}{{ a[p + 'KATILMADI'] ? ' · Katılmadı' : '' }}</summary>
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
             <label>Ad soyad / unvan<input [(ngModel)]="a[p + 'AD']"></label>
             <label>TCKN / VKN<input [(ngModel)]="a[p + 'TC_VKN']"></label>
@@ -59,10 +89,15 @@
             <label class="sm:col-span-2">Katılan vekil (varsa)<input [(ngModel)]="a[p + 'VEKIL']"></label>
             <label>{{ kisi === p ? 'Taraf' : 'Vekil' }} telefonu<input type="tel" [(ngModel)]="a[kisi + 'TELEFON']"></label>
             <label>{{ kisi === p ? 'Taraf' : 'Vekil' }} e-postası<input type="email" [(ngModel)]="a[kisi + 'EPOSTA']"></label>
+            <label class="grid-cols-[auto_1fr] items-center sm:col-span-2">
+              <input type="checkbox" [ngModel]="a[p + 'KATILMADI'] === '1'" (ngModelChange)="a[p + 'KATILMADI'] = $event ? '1' : ''">
+              Toplantıya katılmadı, imza satırı ekleme
+            </label>
           </div>
         </details>
       }
       <div class="grid items-start gap-3 sm:grid-cols-2">
+        @if (kullaniliyor('TOPLANTI_YONTEMI')) {
         <label>Toplantı yöntemi
           <select [(ngModel)]="a['TOPLANTI_YONTEMI']">
             <option value="">Yöntem seçin</option>
@@ -71,37 +106,54 @@
             <option>Videokonferans</option>
           </select>
         </label>
+        }
+        @if (kullaniliyor('TOPLANTI_TARIHI')) {
+          <label>Toplantı tarihi<input type="date" [(ngModel)]="a['TOPLANTI_TARIHI']"></label>
+        }
+        @if (kullaniliyor('TOPLANTI_SAATI')) {
+          <label>Toplantı saati<input type="time" [(ngModel)]="a['TOPLANTI_SAATI']"></label>
+        }
+        @if (kullaniliyor('TUTANAK_YERI')) {
         <div>
-          <label>Tutanağın düzenlendiği yer<input [(ngModel)]="a['TUTANAK_YERI']"></label>
+          <label>Düzenleme yeri<input [(ngModel)]="a['TUTANAK_YERI']"></label>
           @if (a['ARABULUCU_ADRES']) {
             <button type="button" class="kisa-yol mt-1" (click)="a['TUTANAK_YERI'] = a['ARABULUCU_ADRES']; degisti()">Arabulucu adresini kullan</button>
           }
         </div>
-        <label>Süreç başlangıcı (büroya başvuru)<input type="date" [(ngModel)]="a['BUROYA_BASVURU_TARIHI']"></label>
-        <label>Tutanak tarihi<input type="date" [(ngModel)]="a['TUTANAK_DUZENLEME_TARIHI']"></label>
+        }
+        @if (kullaniliyor('BUROYA_BASVURU_TARIHI')) {
+          <label>Süreç başlangıcı<input type="date" [(ngModel)]="a['BUROYA_BASVURU_TARIHI']"></label>
+        }
+        <label>{{ tur === 'belge' ? 'Belge tarihi' : 'Tutanak tarihi' }}<input type="date" [(ngModel)]="a['TUTANAK_DUZENLEME_TARIHI']"></label>
+        @if (kullaniliyor('SUREC_BITIS_TARIHI')) {
         <div>
           <label>Süreç bitişi<input type="date" [(ngModel)]="a['SUREC_BITIS_TARIHI']"></label>
           @if (a['TUTANAK_DUZENLEME_TARIHI']) {
             <button type="button" class="kisa-yol mt-1" (click)="a['SUREC_BITIS_TARIHI'] = a['TUTANAK_DUZENLEME_TARIHI']; degisti()">Tutanak tarihini kullan</button>
           }
         </div>
-        <label>İmza tarihi (isteğe bağlı)<input type="date" [(ngModel)]="a['IMZA_TARIHI']"></label>
+        }
+        @if (kullaniliyor('IMZA_TARIHI')) {
+          <label>İmza tarihi (isteğe bağlı)<input type="date" [(ngModel)]="a['IMZA_TARIHI']"></label>
+        }
       </div>
       @if (!dosya.sonuc) {
         <label class="grid-cols-[auto_1fr] items-center rounded-lg bg-amber-50 p-3">
           <input type="checkbox" [(ngModel)]="anlasmaOnayi">
-          Dosyada sonuç kayıtlı değil. Anlaşma sağlandığını onaylıyorum.
+          Dosyada sonuç kayıtlı değil. Bu çıktı için “{{ sonuc }}” sonucunu onaylıyorum.
         </label>
       }
-      @if (cikti; as belge) {
+      @if (duzenleniyor) {
+        <p class="text-xs font-semibold text-sky-800">Önizlemek için şablon düzenleyicisini kapatın.</p>
+      } @else if (cikti; as belge) {
         <div class="rounded-lg border border-slate-200">
-          <h4 class="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold">Metin önizlemesi · İmzasız</h4>
+          <h4 class="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold">{{ belge.taslak ? 'TASLAK · ' : '' }}Metin önizlemesi · İmzasız</h4>
           <div class="max-h-80 overflow-y-auto whitespace-pre-wrap break-words p-3 text-sm leading-6 text-slate-800" tabindex="0">{{ belge.metin }}</div>
         </div>
         <p class="text-xs leading-5 text-slate-600">İndirdikten sonra belgeyi <a href="https://udf.adalet.gov.tr/" rel="noopener noreferrer" target="_blank" class="kisa-yol">UYAP Doküman Editörü</a> ile açın. İmzalamadan önce metni, katılımcıları ve sayfa düzenini kontrol edin.</p>
         <button type="button" class="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800" (click)="dosyayiIndir()">UDF İndir</button>
       } @else {
-        <button type="button" class="rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-900" (click)="onizle()">Tutanağı Önizle</button>
+        <button type="button" class="rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-900" [disabled]="yukleniyor" (click)="onizle()">{{ tur === 'belge' ? 'Belgeyi Önizle' : 'Tutanağı Önizle' }}</button>
       }
     </div>
   }

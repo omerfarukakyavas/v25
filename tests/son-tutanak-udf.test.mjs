@@ -7,6 +7,8 @@ import { SaxesParser } from 'saxes';
 import { ChangeDetectorRef, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { AppComponent } from '../src/app/app.component.ts';
 import { SonTutanakUdfComponent } from '../src/app/son-tutanak-udf.component.ts';
+import { UdfSablonEditorComponent } from '../src/app/udf-sablon-editor.component.ts';
+import { onerilenUdf, udfSablonDogrula, varsayilanUdf } from '../src/app/udf-sablonlari.ts';
 import { tutanakAlanlari, tutanakEngeli, tutanakProfili, tutanakXml } from '../src/app/son-tutanak-udf.ts';
 
 globalThis.window = { location: { search: '', origin: 'http://localhost', href: 'http://localhost/' }, setTimeout, clearTimeout };
@@ -105,12 +107,13 @@ test('Eksik alanlar, bozuk şablon ve geçersiz tarihler indirilmez', () => {
   assert.throws(() => tutanakXml('<html></html>', a), /okunamadı/);
 });
 
-test('Şablona uymayan dosyalar engellenir, kayıtlı sonuç yoksa onay gerekir', () => {
+test('Sonuç veya taraf sayısı engel olmaz; eksik taraf engellenir, sonuç yoksa onay gerekir', () => {
   assert.equal(tutanakEngeli(dosya), '');
   for (const degisiklik of [{ basvuruTuru: 'İhtiyari' }, { sonuc: 'Vazgeçme' }, { sonuc: 'Anlaşamama' },
-    { taraflar: [...dosya.taraflar, dosya.taraflar[0]] }, { taraflar: [dosya.taraflar[1], dosya.taraflar[1]] }]) {
-    assert.ok(tutanakEngeli({ ...dosya, ...degisiklik }));
+    { taraflar: [...dosya.taraflar, dosya.taraflar[0]] }]) {
+    assert.equal(tutanakEngeli({ ...dosya, ...degisiklik }), '');
   }
+  assert.ok(tutanakEngeli({ ...dosya, taraflar: [dosya.taraflar[1], dosya.taraflar[1]] }));
   const form = runInInjectionContext(injector, () => new SonTutanakUdfComponent());
   form.dosya = { ...dosya, sonuc: '' };
   form.alanlar = hazirla().a;
@@ -126,4 +129,71 @@ test('Şablona uymayan dosyalar engellenir, kayıtlı sonuç yoksa onay gerekir'
   assert.equal(form.alanlar, undefined);
   assert.equal(form.cikti, undefined);
   assert.equal(form.anlasmaOnayi, false);
+});
+
+test('Anlaşamama ve vazgeçme tutanakları anlaşma metni veya katılım varsaymaz', () => {
+  const { app } = hazirla();
+  for (const [sonuc, tur] of [['Anlaşamama', 'anlasamama'], ['Vazgeçme', 'vazgecme']]) {
+    const d = { ...dosya, sonuc, basvuruTuru: 'İhtiyari', buro: '', buroNo: '', toplantiYontemi: '',
+      taraflar: [...dosya.taraflar, ...Array.from({length: 21}, (_, i) => ({ tip: 'Diğer Taraf', isim: 'Ek taraf ' + i }))],
+      anlasmaSartlari: 'Şartlar gizli' };
+    assert.equal(onerilenUdf(d), tur);
+    const a = tutanakAlanlari(d, app.udfYerTutucular(d), profil);
+    Object.assign(a, { SUREC_BITIS_TARIHI: '2026-12-01', DIGER_TARAF_1_KATILMADI: '1', ACIKLAMA: 'Ek not\nİkinci satır' });
+    const belge = tutanakXml(sablon, a, tur);
+    assert.ok(belge.metin.includes(sonuc.toLocaleUpperCase('tr-TR')));
+    assert.match(belge.metin, /Ek not\nİkinci satır/);
+    assert.match(belge.metin, /Karşı taraf 22: Ek taraf 20  \(İmza\)/);
+    assert.match(belge.metin, /Av. Çağrı/);
+    assert.doesNotMatch(belge.metin, /Av. Çağrı  \(İmza\)|Şartlar gizli|sağlanmıştır|DAVA ŞARTI|katılmışlardır|\{\{/);
+  }
+});
+
+test('Anlaşamama dosyasında anlaşma belgesi taslaktır, seçimi değiştirmek dosyayı etkilemez', async () => {
+  const { app } = hazirla();
+  const d = { ...dosya, sonuc: 'Anlaşamama', anlasmaSartlari: '1. Ödeme\n2. Teslim' };
+  const form = runInInjectionContext(injector, () => new SonTutanakUdfComponent());
+  Object.assign(form, { dosya: d, depo: { oku: async () => null }, sablon, profil, yerTutucular: app.udfYerTutucular });
+  form.ngOnChanges({ dosya: {} });
+  await form.hazirla();
+  assert.equal(form.tur, 'anlasamama');
+  await form.turSec('belge');
+  form.onizle();
+  assert.match(form.cikti.ad, /^TASLAK - Anlasma Belgesi/);
+  assert.match(form.cikti.metin, /^TASLAK • ANLAŞMA BELGESİ/);
+  assert.match(form.cikti.xml, /1. Ödeme\n2. Teslim/);
+  assert.doesNotMatch(form.cikti.metin, /sağlanmıştır/);
+  assert.equal(d.sonuc, 'Anlaşamama');
+  await form.turSec('anlasamama');
+  assert.equal(form.cikti, undefined);
+  assert.equal(form.taslak, false);
+  assert.equal(form.alanlar.ANLASMA_SARTLARI, d.anlasmaSartlari);
+});
+
+test('Özel şablon kaydı, yer tutucu doğrulama, tür ayrımı ve sıfırlama', async () => {
+  const editor = runInInjectionContext(injector, () => new UdfSablonEditorComponent());
+  const kayitlar = new Map();
+  editor.depo = { oku: async tur => kayitlar.get(tur) ?? null, kaydet: async (tur, metin) => kayitlar.set(tur, metin) };
+  await editor.ac('anlasamama');
+  const ilk = editor.metin;
+  editor.guncelle(ilk + '\n{{YANLIS}}');
+  await editor.uygula(false);
+  assert.match(editor.hata, /YANLIS/);
+  assert.equal(kayitlar.size, 0);
+  for (const s of ['{{ANLASILAN_KONU}}', ']]>', '{{AD', '{{ANLASMA_SARTLARI}}']) {
+    assert.throws(() => udfSablonDogrula('anlasamama', ilk + s));
+  }
+  assert.throws(() => udfSablonDogrula('anlasamama', ilk.replace('{{TARAFLAR}}', '')), /TARAFLAR/);
+  editor.guncelle(ilk + '\nEk açıklama: {{BASVURUCU}} / {{BURO_NO}}');
+  await editor.uygula(false);
+  await editor.ac('belge');
+  assert.equal(editor.metin, varsayilanUdf('belge'));
+  await editor.ac('anlasamama');
+  const { a } = hazirla();
+  const belge = tutanakXml(sablon, a, editor.tur, editor.metin);
+  assert.ok(belge.metin.endsWith('Ek açıklama: İpek Şen / 2026/123'));
+  assert.doesNotMatch(kayitlar.get(editor.tur), /İpek Şen/);
+  editor.varsayilanaDon();
+  await editor.uygula(false);
+  assert.equal(kayitlar.get(editor.tur), null);
 });
