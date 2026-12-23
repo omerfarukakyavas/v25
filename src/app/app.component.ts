@@ -584,6 +584,18 @@ export class AppComponent implements OnInit {
   aktifDetaySekmesi: DetaySekmesi = 'notlar'; formHata = '';
 
   varsayilanEvrakYaziRengi = '#0f172a';
+  readonly arabuluculukAnaEvrakAdlari = [
+    'Makbuz',
+    'Anlaşma Belgesi',
+    'Son Tutanak',
+    'İlk Oturum Tutanağı',
+    'Belirleme Tutanağı',
+    'Bilgilendirme Tutanağı',
+    'Davet Mektubu',
+    'Vekaletname (Diğer Taraf)',
+    'Vekaletname (Başvuran)',
+    'Başvuru Formu'
+  ] as const;
   evrakYaziRenkSecenekleri = [
     { etiket: 'Varsayılan', deger: '#0f172a' },
     { etiket: 'Kırmızı', deger: '#dc2626' },

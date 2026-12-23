@@ -31,6 +31,23 @@ function openFile(a, d = file()) {
   return d;
 }
 
+test('mediation document names are ordered top to bottom and remain editable before saving', () => {
+  const a = app();
+  assert.deepEqual(a.arabuluculukAnaEvrakAdlari, [
+    'Makbuz', 'Anlaşma Belgesi', 'Son Tutanak', 'İlk Oturum Tutanağı', 'Belirleme Tutanağı',
+    'Bilgilendirme Tutanağı', 'Davet Mektubu', 'Vekaletname (Diğer Taraf)', 'Vekaletname (Başvuran)', 'Başvuru Formu'
+  ]);
+  a.aktifSayfa = 'arabuluculukDetay';
+  a.seciliArabuluculuk = { id: 1, taraflar: [], evraklar: [] };
+  a.arabuluculukDosyalar = [a.seciliArabuluculuk];
+  for (const isim of [...a.arabuluculukAnaEvrakAdlari, 'Davet Mektubu - Ek', 'Özel Evrak']) {
+    a.yeniEvrak.isim = isim;
+    a.evrakEkle();
+    assert.equal(a.seciliArabuluculuk.evraklar[0].isim, isim);
+    assert.equal(a.yeniEvrak.isim, undefined);
+  }
+});
+
 test('old records without tasks or dates remain valid and unmodified', () => {
   assert.deepEqual(evrakGorevleriniListele(), []);
   const d = doc(); const before = structuredClone(d);
