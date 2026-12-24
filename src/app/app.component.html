@@ -1731,7 +1731,7 @@
                                 </div>
                               </div>
                               <div class="mt-3 relative">
-                                <select [ngModel]="arb.durum" (ngModelChange)="arabuluculukDurumGuncelle(arb, $event)" [class]="getArabuluculukDurumClass(arb.durum)" class="w-full appearance-none rounded-2xl border px-4 py-3 pr-10 text-sm font-bold shadow-sm outline-none transition-all">
+                                <select #asama="ngModel" [ngModel]="arb.durum" (ngModelChange)="arabuluculukDurumGuncelle(arb, $event, asama)" [class]="getArabuluculukDurumClass(arb.durum)" class="w-full appearance-none rounded-2xl border px-4 py-3 pr-10 text-sm font-bold shadow-sm outline-none transition-all">
                                   <option value="Hazırlık" class="text-slate-700 bg-white">Hazırlık</option><option value="Müzakere" class="text-slate-700 bg-white">Müzakere</option><option value="İmza" class="text-slate-700 bg-white">İmza</option><option value="Tahsilat" class="text-slate-700 bg-white">Tahsilat</option><option value="Evrak Yükleme" class="text-slate-700 bg-white">Evrak Yükleme</option><option value="Kapalı" class="text-slate-700 bg-white">Kapalı</option>
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 opacity-60"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
@@ -1893,7 +1893,7 @@
                               <td class="p-4 align-top text-center">
                                 <div class="flex flex-col items-center gap-2">
                                   <div class="relative w-full max-w-[138px]">
-                                    <select [ngModel]="arb.durum" (ngModelChange)="arabuluculukDurumGuncelle(arb, $event)" [class]="getArabuluculukDurumClass(arb.durum)" class="w-full appearance-none rounded-full border py-1.5 pl-3 pr-7 text-xs font-bold outline-none transition-all hover:shadow-md cursor-pointer">
+                                    <select #asama="ngModel" [ngModel]="arb.durum" (ngModelChange)="arabuluculukDurumGuncelle(arb, $event, asama)" [class]="getArabuluculukDurumClass(arb.durum)" class="w-full appearance-none rounded-full border py-1.5 pl-3 pr-7 text-xs font-bold outline-none transition-all hover:shadow-md cursor-pointer">
                                       <option value="Hazırlık" class="text-slate-700 bg-white">Hazırlık</option><option value="Müzakere" class="text-slate-700 bg-white">Müzakere</option><option value="İmza" class="text-slate-700 bg-white">İmza</option><option value="Tahsilat" class="text-slate-700 bg-white">Tahsilat</option><option value="Evrak Yükleme" class="text-slate-700 bg-white">Evrak Yükleme</option><option value="Kapalı" class="text-slate-700 bg-white">Kapalı</option>
                                     </select>
                                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 opacity-60"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
@@ -3101,7 +3101,7 @@
                       <h3 class="text-lg font-bold tracking-tight text-slate-800 sm:text-2xl">{{ aktifSayfa === 'detay' ? davaTurEtiketi(getAktifDavaDosyasi()) + ' Detayı' : (aktifSayfa === 'icraDetay' ? 'İcra Dosyası Detayı' : 'Arabuluculuk Dosyası Detayı') }}</h3>
                     </div>
                     <div class="relative w-full sm:ml-auto sm:w-auto sm:min-w-[180px]">
-                      <select [ngModel]="aktifDosya.durum" (ngModelChange)="aktifDosyaDurumGuncelle($event)" [class]="aktifSayfa === 'detay' ? getDurumClass(aktifDosya.durum) : (aktifSayfa === 'icraDetay' ? getIcraDurumClass(aktifDosya.durum) : getArabuluculukDurumClass(aktifDosya.durum))" class="w-full appearance-none rounded-full border px-3 py-2 pr-8 text-xs font-bold shadow-sm transition-all outline-none sm:text-sm">
+                      <select #detayAsama="ngModel" [ngModel]="aktifDosya.durum" (ngModelChange)="aktifDosyaDurumGuncelle($event, detayAsama)" [class]="aktifSayfa === 'detay' ? getDurumClass(aktifDosya.durum) : (aktifSayfa === 'icraDetay' ? getIcraDurumClass(aktifDosya.durum) : getArabuluculukDurumClass(aktifDosya.durum))" class="w-full appearance-none rounded-full border px-3 py-2 pr-8 text-xs font-bold shadow-sm transition-all outline-none sm:text-sm">
                         @if (aktifSayfa === 'detay') {
                           @for (durum of davaDurumlari(getAktifDavaDosyasi()); track durum) { <option [value]="durum" class="text-slate-700 bg-white">{{ durum }}</option> }
                         } @else if (aktifSayfa === 'icraDetay') {
@@ -6324,7 +6324,7 @@
                 <div class="grid gap-4 md:grid-cols-2">
                 <div>
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Durum</label>
-                  <select [(ngModel)]="islemGorenArabuluculuk.durum" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
+                  <select #formAsama="ngModel" [ngModel]="islemGorenArabuluculuk.durum" (ngModelChange)="arabuluculukFormDurumuSec($event, formAsama)" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none bg-white">
                     <option value="Hazırlık">Hazırlık</option><option value="Müzakere">Müzakere</option><option value="İmza">İmza</option><option value="Tahsilat">Tahsilat</option><option value="Evrak Yükleme">Evrak Yükleme</option><option value="Kapalı">Kapalı</option>
                   </select>
                 </div>
@@ -6724,6 +6724,12 @@
       <app-takvim-gorev-formu [tarih]="istek.tarih" [dosyalar]="takvimGorevDosyalari" [kayitlar]="ajandaKayitlari" [kaydediliyor]="takvimGorevKaydediliyor" [hata]="takvimGorevHatasi" (kaydet)="takvimGoreviKaydet($event)" (iptal)="takvimGoreviIptal()" (kaydaGit)="takvimFormundanKaydaGit($event)"></app-takvim-gorev-formu>
     }
 
+    @if (user && !portalModuMu && arabuluculukAsamaIstegi; as istek) {
+      <app-arabuluculuk-asama [istek]="istek" [sonuclar]="arabuluculukSonucSecenekleri"
+        [klasorler]="getArsivKlasorSecenekleri()" [siralama]="arsivKlasorSecimSiralama"
+        (siralamaChange)="arsivKlasorSecimSiralamasiniDegistir($event)"
+        (kaydet)="arabuluculukAsamasiniTamamla($event)" (iptal)="arabuluculukAsamaIstegi = null" />
+    }
     @if (user && !portalModuMu && takvimTamamlamaIstegi; as istek) {
       <app-takvim-tamamlama [istek]="istek" [kaydediliyor]="takvimTamamlamaKaydediliyor" [hata]="takvimTamamlamaHatasi" (kaydet)="takvimTamamlamayiKaydet($event)" (iptal)="takvimTamamlamaIptal()"></app-takvim-tamamlama>
     }

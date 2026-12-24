@@ -1,6 +1,6 @@
 ﻿import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, type NgModel } from '@angular/forms';
 import { ElementRef, ViewChild } from '@angular/core';
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, User, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, updateEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
@@ -22,6 +22,7 @@ import { UdfSablonDeposu, udfSablonDogrula } from './udf-sablonlari';
 import { ArabuluculukTarifeleri, TarifeSatiri, UYUSMAZLIK_TURLERI, bakanlikTarifesi } from './arabuluculuk-tarife';
 import { ArsivKlasorSeciciComponent, type ArsivKlasorSiralama } from './arsiv-klasor-secici.component';
 import { TakvimTamamlamaComponent } from './takvim-tamamlama.component';
+import { ArabuluculukAsamaComponent, type ArabuluculukAsamaIstegi, type AsamaBilgileri } from './arabuluculuk-asama.component';
 import { TakvimGorevFormuComponent } from './takvim-gorev-formu.component';
 import { takvimGorevHatasi, type TakvimGorevTaslagi } from './takvim-gorevi';
 import { dosyaTakvimKronolojisi, sonrakiOturumHatasi, type SonrakiOturum, type TakvimTamamlamaIstegi } from './takvim-oturumlari';
@@ -380,7 +381,7 @@ type UygulamaGezinmeDurumu = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, SonTutanakUdfComponent, UdfSablonEditorComponent, ArsivKlasorSeciciComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
+  imports: [CommonModule, FormsModule, MuvekkilPortalComponent, CezaTarafFormComponent, IletisimKisiSeciciComponent, IletisimBaglantisiComponent, ArabuluculukTarafKartiComponent, ArabuluculukTarifeComponent, SonTutanakUdfComponent, UdfSablonEditorComponent, ArsivKlasorSeciciComponent, ArabuluculukAsamaComponent, TakvimTamamlamaComponent, TakvimGorevFormuComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -535,6 +536,7 @@ export class AppComponent implements OnInit {
   ajandaGorunum: AjandaGorunumTipi = 'ay';
   ozetTakvimGorunumu: 'ay' | 'hafta' = 'ay';
   takvimTamamlamaIstegi: TakvimTamamlamaIstegi | null = null;
+  arabuluculukAsamaIstegi: ArabuluculukAsamaIstegi | null = null;
   takvimTamamlamaKaydediliyor = false;
   takvimTamamlamaHatasi = '';
   takvimGorevIstegi: { tarih: string; id: number; kayitTarihi: string } | null = null;
@@ -774,6 +776,7 @@ export class AppComponent implements OnInit {
           this.uyapTopluAktarimKaydediliyor = false;
           this.uyapTopluAktarimOkunuyor = false;
           this.arsivKlasorleri = [...this.varsayilanArsivKlasorleri];
+          this.arabuluculukAsamaIstegi = null;
           this.yeniArsivKlasoru = '';
           this.acikArsivKlasoru = null;
           this.klasorDosyaArama = '';
@@ -6404,6 +6407,7 @@ export class AppComponent implements OnInit {
       this.formHata = 'Önce Durum ve Hizmet Ücreti bölümündeki tarifeyi kaydedin veya tarife değişikliklerinden vazgeçin.';
       return;
     }
+    if (this.arabuluculukFormAsamasiEksik(this.islemGorenArabuluculuk.durum, 'formKaydet')) return;
     const tarife = this.arabuluculukFormTarifesi;
     if (!this.ucretManuel && tarife?.uygunSonuc && this.tarifeDurumu !== 'hazir') {
       this.formHata = 'Tarife yüklenemedi. Lütfen tekrar deneyin veya hizmet ücretini elle girin.';
@@ -6481,15 +6485,104 @@ export class AppComponent implements OnInit {
       return;
     }
   }
-  async arabuluculukDurumGuncelle(a: ArabuluculukDosyasi, yD: string) {
+  private eksikAsamaBilgileri(dosya: AsamaBilgileri) {
+    const klasor = dosya.arsivYeri?.trim();
+    return {
+      sonuc: !this.getArabuluculukSonucu(dosya),
+      tutanakDuzenlemeTarihi: !evrakGoreviGecerliTarih(dosya.tutanakDuzenlemeTarihi),
+      arsivYeri: !klasor || klasor === '-'
+    };
+  }
+
+  private arabuluculukAsamasiEksik(dosya: ArabuluculukDosyasi, hedef: string, kaynak: ArabuluculukAsamaIstegi['kaynak'], bilgiler: AsamaBilgileri = dosya) {
+    if (!['Hazırlık', 'Müzakere'].includes(dosya.durum) || !['İmza', 'Tahsilat', 'Evrak Yükleme', 'Kapalı'].includes(hedef)) return false;
+    const eksik = this.eksikAsamaBilgileri(bilgiler);
+    if (!Object.values(eksik).some(Boolean)) return false;
+    this.arabuluculukAsamaIstegi = {
+      dosyaId: dosya.id, dosyaNo: dosya.arabuluculukNo, onceki: dosya.durum, hedef, kaynak, eksik,
+      kaydediliyor: false, hata: ''
+    };
+    return true;
+  }
+
+  private arabuluculukFormAsamasiEksik(hedef: string | undefined, kaynak: 'form' | 'formKaydet') {
+    if (this.formModu !== 'duzenle' || !hedef) return false;
+    const mevcut = this.arabuluculukDosyalar.find(d => d.id === this.islemGorenArabuluculuk.id);
+    return mevcut && this.arabuluculukAsamasiEksik(mevcut, hedef, kaynak, this.islemGorenArabuluculuk);
+  }
+
+  arabuluculukFormDurumuSec(hedef: string, secim: NgModel) {
+    if (hedef === this.islemGorenArabuluculuk.durum) return;
+    if (this.arabuluculukFormAsamasiEksik(hedef, 'form')) {
+      secim.control.setValue(this.islemGorenArabuluculuk.durum);
+      return;
+    }
+    this.islemGorenArabuluculuk.durum = hedef;
+  }
+
+  async arabuluculukAsamasiniTamamla(giris: AsamaBilgileri) {
+    const istek = this.arabuluculukAsamaIstegi;
+    if (!istek || istek.kaydediliyor) return;
+    const dosya = this.arabuluculukDosyalar.find(d => d.id === istek.dosyaId);
+    const form = istek.kaynak === 'form' || istek.kaynak === 'formKaydet';
+    if (!dosya || dosya.durum !== istek.onceki ||
+        (form && (!this.arabuluculukFormAcik || this.islemGorenArabuluculuk.id !== dosya.id)) ||
+        (istek.kaynak === 'odeme' && this.getAktifArabuluculukDosyasi()?.id !== dosya.id)) {
+      istek.hata = 'Dosya veya aşama değişti. İptal edip dosyayı yeniden açın.';
+      return;
+    }
+
+    const mevcut = form ? this.islemGorenArabuluculuk : dosya;
+    const eksik = this.eksikAsamaBilgileri(mevcut);
+    if (eksik.sonuc !== istek.eksik.sonuc || eksik.tutanakDuzenlemeTarihi !== istek.eksik.tutanakDuzenlemeTarihi || eksik.arsivYeri !== istek.eksik.arsivYeri) {
+      istek.hata = 'Dosyanın bilgileri değişti. İptal edip yeniden deneyin.';
+      return;
+    }
+    const bilgiler: AsamaBilgileri = {};
+    if (eksik.sonuc) bilgiler.sonuc = giris.sonuc;
+    if (eksik.tutanakDuzenlemeTarihi) bilgiler.tutanakDuzenlemeTarihi = giris.tutanakDuzenlemeTarihi;
+    if (eksik.arsivYeri) bilgiler.arsivYeri = giris.arsivYeri?.trim();
+    if (Object.values(this.eksikAsamaBilgileri({ ...mevcut, ...bilgiler })).some(Boolean)) {
+      istek.hata = 'Devam etmek için gösterilen tüm alanları eksiksiz doldurun.';
+      return;
+    }
+    if (form) {
+      Object.assign(this.islemGorenArabuluculuk, bilgiler, { durum: istek.hedef });
+      this.arabuluculukAsamaIstegi = null;
+      if (istek.kaynak === 'formKaydet') await this.arabuluculukKaydet();
+      return;
+    }
+    istek.kaydediliyor = true;
+    try {
+      const tamamlandi = istek.kaynak === 'odeme'
+        ? await this.aktifDosyaOdemesiniTamamla(bilgiler)
+        : await this.arabuluculukDurumunuKaydet(dosya, istek.hedef, bilgiler);
+      if (tamamlandi) this.arabuluculukAsamaIstegi = null;
+      else istek.hata = 'İşlem tamamlanamadı. Dosyayı ve bağlantınızı kontrol edin.';
+    } finally {
+      istek.kaydediliyor = false;
+    }
+  }
+
+  async arabuluculukDurumGuncelle(a: ArabuluculukDosyasi, yD: string, secim?: NgModel) {
+    if (a.durum === yD) return;
+    if (this.arabuluculukAsamasiEksik(a, yD, 'durum')) {
+      // Keep NgModel in sync so confirming the same selection later repaints the dropdown.
+      secim?.control.setValue(a.durum);
+      return;
+    }
+    if (!await this.arabuluculukDurumunuKaydet(a, yD)) {
+      secim?.control.setValue(a.durum);
+    }
+  }
+
+  private async arabuluculukDurumunuKaydet(a: ArabuluculukDosyasi, yD: string, bilgiler: AsamaBilgileri = {}) {
     const oncekiKayit = this.veriKopyala(a);
-    let k = { ...a };
-    const oncekiDurum = k.durum;
-    if (oncekiDurum === yD) return;
-    k.durum = yD as any;
+    const oncekiDurum = a.durum;
+    let k = { ...a, ...bilgiler, durum: yD };
     k = this.dosyayaIslemKaydiEkle(k, 'durum', 'Arabuluculuk durumu güncellendi', `${oncekiDurum} -> ${yD}`);
     const kaydedildi = await this.arabuluculukKaydetCloud(k);
-    if (!kaydedildi) return;
+    if (!kaydedildi) return false;
     this.geriAlinabilirBasariBildirimiGoster(
       'Arabuluculuk durumu güncellendi',
       'Durum değişikliği kaydedildi.',
@@ -6497,6 +6590,7 @@ export class AppComponent implements OnInit {
       'Arabuluculuk durumu geri alındı',
       `${oncekiDurum} durumuna dönüldü.`
     );
+    return true;
   }
   async arabuluculukSil(id: number) {
     const silinen = this.arabuluculukDosyalar.find(a => a.id === id);
@@ -6728,8 +6822,10 @@ export class AppComponent implements OnInit {
   aktifDosyaKaydet(dosya: any, basariMesaji?: string) {
     return this.aktifDetayKaydetFonksiyonu()(dosya, basariMesaji);
   }
-  async aktifDosyaDurumGuncelle(yD: string) {
+  async aktifDosyaDurumGuncelle(yD: string, secim?: NgModel) {
     if (!this.aktifDosya) return;
+    const arabuluculuk = this.getAktifArabuluculukDosyasi();
+    if (arabuluculuk) return this.arabuluculukDurumGuncelle(arabuluculuk, yD, secim);
     const oncekiKayit = this.veriKopyala(this.aktifDosya);
     const kaydetFonk = this.aktifDetayKaydetFonksiyonu();
     let k: any = { ...this.aktifDosya };
@@ -7636,7 +7732,7 @@ export class AppComponent implements OnInit {
     this.finansalIslemFormunuSifirla(this.yeniIslem.tur as string);
   }
 
-  aktifDosyaOdemesiniTamamla() {
+  aktifDosyaOdemesiniTamamla(bilgiler?: AsamaBilgileri) {
     if (!this.aktifDosya) return;
     const finans = this.getDosyaFinans(this.aktifDosya);
     const kalanNetAlacak = Math.round(Number(finans.kalanVekalet || 0) * 100) / 100;
@@ -7646,6 +7742,7 @@ export class AppComponent implements OnInit {
     }
 
     const arabuluculukDosyasi = this.aktifSayfa === 'arabuluculukDetay' ? this.getAktifArabuluculukDosyasi() : null;
+    if (arabuluculukDosyasi && this.arabuluculukAsamasiEksik(arabuluculukDosyasi, 'Kapalı', 'odeme', { ...arabuluculukDosyasi, ...bilgiler })) return;
     const arabuluculukMu = !!arabuluculukDosyasi;
     const makbuzStopajli = arabuluculukMu ? this.isArabuluculukMakbuzStopajli({}, arabuluculukDosyasi) : false;
     const tahsilatTutari = arabuluculukMu && makbuzStopajli
@@ -7659,7 +7756,7 @@ export class AppComponent implements OnInit {
       aciklama: 'Ödeme yapıldı - kalan alacak kapatıldı',
       makbuzStopajli
     };
-    const k: any = { ...this.aktifDosya, finansalIslemler: [...(this.aktifDosya.finansalIslemler || [])] };
+    const k: any = { ...this.aktifDosya, ...bilgiler, finansalIslemler: [...(this.aktifDosya.finansalIslemler || [])] };
     k.finansalIslemler.unshift(islem);
     const oncekiDurum = arabuluculukMu ? (k.durum || '') : '';
     if (arabuluculukMu) k.durum = 'Kapalı';
@@ -7668,8 +7765,9 @@ export class AppComponent implements OnInit {
       : `${islem.tur}: ${this.formatPara(tahsilatTutari)} * Kalan alacak sıfırlandı${arabuluculukMu ? (oncekiDurum && oncekiDurum !== 'Kapalı' ? ' * Aşama: ' + oncekiDurum + ' -> Kapalı' : ' * Aşama: Kapalı') : ''}`;
     const kayitli = this.dosyayaIslemKaydiEkle(k, 'finans', 'Ödeme yapıldı olarak işaretlendi', ozet);
     this.finansalIslemDuzenlemeIptal();
-    this.aktifDosyaKaydet(kayitli, arabuluculukMu ? 'Ödeme yapıldı. Kalan alacak sıfırlandı ve dosya kapalı aşamasına alındı.' : 'Ödeme yapıldı. Kalan alacak sıfırlandı.');
+    const kayit = this.aktifDosyaKaydet(kayitli, arabuluculukMu ? 'Ödeme yapıldı. Kalan alacak sıfırlandı ve dosya kapalı aşamasına alındı.' : 'Ödeme yapıldı. Kalan alacak sıfırlandı.');
     this.finansalIslemFormunuSifirla(this.yeniIslem.tur as string);
+    return kayit;
   }
 
   async finansalIslemSil(id: number) {
